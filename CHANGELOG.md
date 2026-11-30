@@ -2,6 +2,11 @@
 
 All notable changes to **Seclusa Word Puzzle**.
 
+## 0.4.2 — 2026-11-30
+
+### Changed
+- Simplified README in plain English and added hobbyist/AI disclaimer.
+
 ## 0.4.1 — 2026-11-17
 
 ### Changed
