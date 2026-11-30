@@ -2,6 +2,16 @@
 
 All notable changes to **Seclusa Word Puzzle**.
 
+## 0.4.3 — 2026-11-30
+
+### Fixed
+- Service worker refuses to install unless the dictionary and game scripts are cached.
+- Back during a Puzzle round ends it the same way Quit does, so the score is kept.
+- Scrabble and Blanks “Play again” no longer stacks keyboard listeners.
+- Hard Blanks only uses lengths that have words, and does not swap an 8-letter miss for a 7.
+- Found-word list stays capped. High scores ignore junk stored values.
+- Removed unused dictionary helpers, unused pill CSS, the duplicate `static/icons` set, and the unused word blocklist file.
+
 ## 0.4.2 — 2026-11-30
 
 ### Changed

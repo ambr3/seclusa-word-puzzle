@@ -1,0 +1,15 @@
+{
+  "kind": "playwright-stress",
+  "version": "0.4.2",
+  "durationMs": 9192,
+  "iterations": 21,
+  "crashes": 0,
+  "anrs": 0,
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "footer": "GPL-3.0\n        · Made with ❤️\n        🇬🇧\n        · v0.4.2",
+  "peakMemory": null,
+  "cpu": null,
+  "severity": "none"
+}

@@ -71,21 +71,6 @@ input, select, textarea { font: inherit; color: inherit; }
   color: var(--text);
 }
 
-button.accentpill {
-  flex: none;
-  height: 34px;
-  min-width: 52px;
-  padding: 0 14px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-text);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-button.accentpill:hover { filter: brightness(1.08); }
-button.accentpill:active { transform: scale(.96); }
-
 /* ------------------------------------------------------------------ page */
 
 .wrap {

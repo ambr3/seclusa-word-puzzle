@@ -24,7 +24,7 @@
  *     they hard-reload: new hashes, old bytes.
  */
 
-const VERSION = "0.4.2";
+const VERSION = "0.4.3";
 const CACHE_PREFIX = "seclusa-word-puzzle-";
 const CACHE = `${CACHE_PREFIX}v${VERSION}`;
 
@@ -85,7 +85,19 @@ async function cachedShell(request) {
   return cache.match("./");
 }
 
-const REQUIRED = ["./index.html", "./offline.html", "./static/js/app.js", "./static/css/app.css"];
+const REQUIRED = [
+  "./index.html",
+  "./offline.html",
+  "./static/css/app.css",
+  "./static/js/theme-boot.js",
+  "./static/js/theme.js",
+  "./static/js/store.js",
+  "./static/js/words.js",
+  "./static/js/dict.js",
+  "./static/js/puzzle-logic.js",
+  "./static/js/puzzle.js",
+  "./static/js/app.js"
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

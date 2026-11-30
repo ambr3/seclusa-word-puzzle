@@ -59,7 +59,7 @@ No outbound URLs from app logic. No cookies, analytics, geolocation. Referrer `n
 
 ## 20–22. Headers / SW / clickjacking — FIXED (samples)
 
-**Added:** `_headers`, `.htaccess` with `frame-ancestors 'none'`, `X-Frame-Options`, nosniff, COOP/CORP, Permissions-Policy, CSP parity. GitHub Pages ignores these — host must send headers on publish. Meta Permissions-Policy remains documentary only (GOOD / INFO).
+**Added:** `_headers`, `.htaccess` with `frame-ancestors 'self'`, `X-Frame-Options`, nosniff, COOP/CORP, Permissions-Policy, CSP parity. `'self'` lets the Seclusa Games launcher embed this app. GitHub Pages ignores these — host must send headers on publish. Meta Permissions-Policy remains documentary only (GOOD / INFO).
 
 SW: GET-only, same-origin, scoped prefix, required precache check — GOOD.
 

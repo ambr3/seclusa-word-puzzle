@@ -271,8 +271,13 @@
         return;
       }
       scores.forEach(function (s, i) {
+        if (!s || typeof s !== "object") return;
+        var pts = Math.round(Number(s.score));
+        var words = Math.round(Number(s.words));
+        if (!isFinite(pts)) return;
+        var date = typeof s.date === "string" ? s.date.replace(/[\r\n]/g, " ").slice(0, 32) : "";
         var li = document.createElement("li");
-        li.textContent = "#" + (i + 1) + " — " + s.score + " pts (" + s.words + " words) — " + s.date;
+        li.textContent = "#" + (i + 1) + " — " + pts + " pts (" + (isFinite(words) ? words : 0) + " words)" + (date ? " — " + date : "");
         list.appendChild(li);
       });
     }
@@ -666,6 +671,11 @@
         }
       }
       list.insertBefore(li, list.firstChild);
+      while (list.children.length > MAX_FOUND_MISSES) {
+        var old = list.lastChild;
+        if (old && old.parentNode) old.parentNode.removeChild(old);
+        foundMisses = foundMisses.filter(function (node) { return node !== old; });
+      }
       paintHud();
     }
 
@@ -748,14 +758,10 @@
       });
     }
 
-    /** @returns {boolean} true if still inside Puzzle (menu); false → leave to hub */
+    /** @returns {boolean} true if still inside Puzzle; false → leave to hub */
     function back() {
       if (phase === "play") {
-        playing = false;
-        stopTimer();
-        phase = "menu";
-        setStatus("");
-        renderMenu();
+        endRound("quit");
         return true;
       }
       if (phase === "result") {

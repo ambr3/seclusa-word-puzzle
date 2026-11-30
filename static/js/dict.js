@@ -11,7 +11,6 @@
 
   var ALL = Array.isArray(window.WORDPLAY_ALL) ? window.WORDPLAY_ALL.slice() : [];
   var COMMON = [];
-  var commonSet = Object.create(null);
   var allSet = Object.create(null);
   var byLenCommon = Object.create(null);
   var byLenAll = Object.create(null);
@@ -33,14 +32,9 @@
     for (var i = 0; i < bucket.length; i++) {
       var w = bucket[i];
       COMMON.push(w);
-      commonSet[w] = 1;
       if (!byLenCommon[len]) byLenCommon[len] = [];
       byLenCommon[len].push(w);
     }
-  }
-
-  function isCommon(word) {
-    return !!(word && commonSet[String(word).toLowerCase()]);
   }
 
   function isWord(word) {
@@ -53,10 +47,6 @@
 
   function allOfLength(n) {
     return (byLenAll[n] || []).slice();
-  }
-
-  function anagramKey(word) {
-    return String(word || "").toLowerCase().split("").sort().join("");
   }
 
   /** Mulberry32 — deterministic enough for daily puzzles. */
@@ -90,15 +80,6 @@
       a[j] = tmp;
     }
     return a;
-  }
-
-  function letterCounts(word) {
-    var c = Object.create(null);
-    for (var i = 0; i < word.length; i++) {
-      var ch = word[i];
-      c[ch] = (c[ch] || 0) + 1;
-    }
-    return c;
   }
 
   /** Normalize easy | medium | hard. */
@@ -141,27 +122,30 @@
     return { bag: bag, rack: rack, target: target, difficulty: diff };
   }
 
-  function lensesPick(lens, random) {
-    return lens[Math.floor(random() * lens.length)];
+  function poolForLength(len) {
+    var common = commonOfLength(len);
+    if (common.length) return common;
+    return allOfLength(len);
   }
 
   function makeBlanks(random, opts) {
     var diff = difficultyOf(opts);
     var lens = diff === "easy" ? [4, 5] : diff === "medium" ? [5, 6] : [7, 8];
     var misses = diff === "easy" ? 8 : diff === "medium" ? 6 : 4;
-    var len = lensesPick(lens, random);
-    // Common pool is lengths 4–7 only; hard may ask for 8 from the full list.
-    var word = pick(commonOfLength(len), random) || pick(allOfLength(len), random);
-    if (!word && diff === "hard") word = pick(commonOfLength(7), random);
+    var choices = [];
+    for (var i = 0; i < lens.length; i++) {
+      var pool = poolForLength(lens[i]);
+      if (pool.length) choices.push(pool);
+    }
+    if (!choices.length) return null;
+    var word = pick(choices[Math.floor(random() * choices.length)], random);
     return word ? { word: word, maxMisses: misses, difficulty: diff } : null;
   }
 
   window.Dict = {
-    isCommon: isCommon,
     isWord: isWord,
     commonOfLength: commonOfLength,
     allOfLength: allOfLength,
-    anagramKey: anagramKey,
     rng: rng,
     daySeed: daySeed,
     pick: pick,

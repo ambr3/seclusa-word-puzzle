@@ -380,13 +380,18 @@
       _cleanup: handle.cleanup,
       puzzleBack: function () {
         var stayed = handle.back();
-        if (stayed) {
-          state.phase = "menu";
-          setPlayRootPhase("menu");
-          var toolbar = document.querySelector("#play-screen .play-toolbar");
-          if (toolbar) toolbar.hidden = true;
+        if (!stayed) return false;
+        var toolbar = document.querySelector("#play-screen .play-toolbar");
+        if (handle.getPhase() === "result") {
+          state.phase = "result";
+          setPlayRootPhase("result");
+          if (toolbar) toolbar.hidden = false;
+          return true;
         }
-        return stayed;
+        state.phase = "menu";
+        setPlayRootPhase("menu");
+        if (toolbar) toolbar.hidden = true;
+        return true;
       }
     };
     state.phase = "menu";
@@ -610,6 +615,7 @@
   /* ---------------------------------------------------------------- play rounds */
 
   function startRound() {
+    cleanupSession();
     setStatus("play-status", "");
     var diff = modePrefs(state.mode.id).difficulty;
     var random = randomFor(state.mode.id);
