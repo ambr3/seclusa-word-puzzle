@@ -2,6 +2,16 @@
 
 All notable changes to **Seclusa Word Puzzle**.
 
+## 0.4.4 — 2026-12-14
+
+### Changed
+- Exact hub layout (Easy / Medium / Hard → Games sheet → Puzzle / Scrabble / Blanks).
+- Fixed white + orange look; Settings is Sounds, Dictionary, and Erase only (no Theme).
+- Hub scrolls inside the screen so the dock no longer covers content on short landscape.
+
+### Fixed
+- Dock vs hub overlap on 740×360 and the 1px trophy clip on desktop.
+
 ## 0.4.3 — 2026-11-30
 
 ### Fixed

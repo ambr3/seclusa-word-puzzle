@@ -11,9 +11,9 @@
   "display": "standalone",
   "orientation": "any",
   "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "theme_color": "#ff6b00",
   "prefer_related_applications": false,
-  "version": "0.4.3",
+  "version": "0.4.4",
   "icons": [
     {
       "src": "icons/icon-192.png",

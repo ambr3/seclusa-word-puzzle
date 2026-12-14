@@ -1,26 +1,25 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light" data-bg="grid">
+<html lang="en" data-theme="light" data-bg="white">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Seclusa Word Puzzle — offline word games on this device. No clues, no accounts, no network.">
   <meta name="referrer" content="no-referrer">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ff6b00">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Word Puzzle">
 
   <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=(), browsing-topics=()">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; child-src 'none'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; child-src 'none'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests">
 
   <title>Seclusa Word Puzzle</title>
 
-  <script src="static/js/theme-boot.js"></script>
-  <link rel="stylesheet" href="static/css/seclusa-base.css">
-  <link rel="stylesheet" href="static/css/app.css">
+  <script src="static/js/theme-boot.js?v=19"></script>
+  <link rel="stylesheet" href="static/css/seclusa-base.css?v=19">
+  <link rel="stylesheet" href="static/css/app.css?v=19">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -34,53 +33,76 @@
   </div>
 </noscript>
 
-<header class="topbar">
+<header class="topbar hub-topbar">
   <div class="topbar-row">
     <button type="button" class="ghostbtn hidden" id="btn-back" aria-label="Back">Back</button>
     <h1 class="brand" id="brand">Seclusa Word Puzzle</h1>
-    <button type="button" class="theme-btn" id="btn-theme" aria-haspopup="dialog" aria-controls="sheet-theme">Theme</button>
+    <button type="button" class="theme-btn" id="btn-settings" aria-haspopup="dialog" aria-controls="sheet-settings">Settings</button>
   </div>
 </header>
 
-<div id="hub-screen" class="screen">
-  <main class="wrap hub-wrap">
-    <header class="stage-mast">
-      <p class="stage-kicker">Seclusa</p>
-      <h2 class="stage-title">Word<br>Puzzle</h2>
-      <p class="stage-lede">Three games. One dictionary. Everything stays on this device.</p>
-    </header>
+<div id="hub-screen" class="screen hub-exact">
+  <main class="wrap hub-wrap hub-exact-wrap">
     <p class="status" id="hub-status" role="status" aria-live="polite"></p>
-    <div class="stage-grid" id="mode-grid" role="navigation" aria-label="Games"></div>
 
-    <div class="hub-foot">
-      <button type="button" class="hub-foot-link" id="btn-instructions" aria-expanded="false" aria-controls="hub-instructions">Help</button>
-      <button type="button" class="hub-foot-link" id="btn-dict-toggle" aria-expanded="false" aria-controls="hub-dict">Dictionary</button>
-      <button type="button" class="hub-foot-link danger-link" id="btn-clear">Erase data</button>
+    <p class="exact-brand">SECLUSA</p>
+    <div class="exact-subrow" aria-hidden="true">
+      <span class="exact-rule"></span>
+      <span class="exact-sub">WORD PUZZLE HUB</span>
+      <span class="exact-rule"></span>
     </div>
+
+    <button type="button" class="exact-daily" id="btn-daily" aria-label="Daily play today">
+      <span class="exact-daily-cal" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ff6b00" stroke-width="2.4"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+      </span>
+      <span class="exact-daily-copy">DAILY PLAY TODAY</span>
+    </button>
+
+    <section class="exact-note" aria-label="Games">
+      <div class="exact-note-perf" aria-hidden="true"></div>
+      <div class="exact-note-head">
+        <span class="exact-note-mark" aria-hidden="true">S.<span class="exact-note-dot"></span></span>
+        <p class="exact-note-title">PUZZLE<br><span>SCRABBLE BLANKS</span></p>
+        <button type="button" class="exact-help" id="btn-instructions" aria-expanded="false" aria-controls="hub-instructions" aria-label="Help">?</button>
+      </div>
+      <p class="exact-note-lede">Fill in the blanks and sharpen your word skills.</p>
+      <div class="exact-choose-row" aria-hidden="true">
+        <span class="exact-rule orange"></span>
+        <span class="exact-choose">CHOOSE A PUZZLE</span>
+        <span class="exact-rule orange"></span>
+      </div>
+      <div class="exact-cards" id="mode-grid" role="navigation" aria-label="Games"></div>
+    </section>
+
+    <section class="exact-cups" aria-labelledby="hub-trophies-title">
+      <div class="exact-cups-head">
+        <span class="exact-cups-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="#ff6b00" d="M7 3h10v2a5 5 0 0 1-4 4.9V12h3v2H8v-2h3V9.9A5 5 0 0 1 7 5V3zm-2 1H3v3a4 4 0 0 0 3.2 3.9A7 7 0 0 1 5 6V4zm14 0v2a7 7 0 0 1-1.2 3.9A4 4 0 0 0 21 7V4h-2zM9 16h6v2H9z"/></svg></span>
+        <h3 id="hub-trophies-title">TROPHIES</h3>
+        <button type="button" class="exact-cups-all visually-hidden" id="btn-trophies">All</button>
+      </div>
+      <div class="exact-cups-row" id="hub-trophy-row" role="list"></div>
+    </section>
 
     <div class="hub-fold" id="hub-instructions" hidden></div>
 
-    <div class="hub-fold" id="hub-dict" hidden>
-      <p class="meta-line" id="dict-stats"></p>
-      <p class="muted settings-note" id="dict-disclaimer">
-        Words from
-        <a href="https://en.wikipedia.org/wiki/ENABLE_(word_list)" rel="noopener noreferrer">ENABLE1</a>
-        (public domain — not an open-source licence), lengths 2–12.
-        Offensive terms removed as far as practicable.
-      </p>
-      <p class="visually-hidden"><span id="dict-common">0</span> <span id="dict-all">0</span></p>
-    </div>
-
-    <footer class="site-foot">
-      <p class="made-with">
-        <a href="https://github.com/ambr3/seclusa-word-puzzle" target="_blank" rel="noopener noreferrer">GPL-3.0</a>
-        · Made with <span class="heart" role="img" aria-label="love">❤️</span>
-        <span class="flag" role="img" aria-label="United Kingdom">🇬🇧</span>
-        · v0.4.3
-      </p>
-    </footer>
   </main>
 </div>
+
+<nav class="exact-dock" aria-label="Hub">
+    <button type="button" class="exact-dock-btn is-on" data-dock="hub" id="dock-hub">
+      <svg class="exact-dock-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3 3 11h2v9h6v-6h2v6h6v-9h2z"/></svg>
+      <span>HUB</span>
+    </button>
+    <button type="button" class="exact-dock-btn" data-dock="games" id="dock-games" aria-label="Games">
+      <svg class="exact-dock-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-2.5-1.4-5.2-1.6-8-1v14c2.8-.6 5.5-.4 8 1 2.5-1.4 5.2-1.6 8-1V4c-2.8.6-5.5.4-8-1z"/></svg>
+      <span>GAMES</span>
+    </button>
+    <button type="button" class="exact-dock-btn" data-dock="stats" id="dock-stats">
+      <svg class="exact-dock-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 20h3V10H4v10zm6 0h3V4h-3v16zm6 0h3v-7h-3v7z"/></svg>
+      <span>STATS</span>
+    </button>
+  </nav>
 
 <div id="play-screen" class="screen hidden">
   <main class="wrap play-wrap">
@@ -94,26 +116,49 @@
 </div>
 
 <div class="scrim" id="scrim" hidden></div>
-<div class="sheet" id="sheet-theme" role="dialog" aria-modal="false" aria-label="Theme" aria-hidden="true" inert>
+<div class="sheet" id="sheet-settings" role="dialog" aria-modal="false" aria-label="Settings" aria-hidden="true" inert>
   <div class="sheet-handle" aria-hidden="true"></div>
-  <h3>Theme</h3>
-  <p class="note">Colour mode</p>
-  <div class="theme-mode-row" role="group" aria-label="Colour mode">
-    <button type="button" class="theme-chip" data-theme-opt="system" role="menuitemradio" aria-checked="false">System</button>
-    <button type="button" class="theme-chip" data-theme-opt="light" role="menuitemradio" aria-checked="false">Light</button>
-    <button type="button" class="theme-chip" data-theme-opt="dark" role="menuitemradio" aria-checked="false">Dark</button>
+  <h3>Settings</h3>
+  <p class="note">Sounds</p>
+  <div class="theme-mode-row" role="group" aria-label="Sounds">
+    <button type="button" class="theme-chip" id="btn-sounds" aria-pressed="true">On</button>
   </div>
-  <p class="note">Orange ruled lines stay on. Appearance follows System, Light, or Dark.</p>
+  <p class="note">Dictionary</p>
+  <p class="meta-line" id="dict-stats"></p>
+  <p class="muted settings-note" id="dict-disclaimer">
+    Words from
+    <a href="https://en.wikipedia.org/wiki/ENABLE_(word_list)" rel="noopener noreferrer">ENABLE1</a>
+    (public domain — not an open-source licence), lengths 2–12.
+    Offensive terms removed as far as practicable.
+  </p>
+  <p class="visually-hidden"><span id="dict-common">0</span> <span id="dict-all">0</span></p>
+  <p class="note">Data</p>
+  <div class="exact-tools">
+    <button type="button" class="exact-tool danger" id="btn-clear">Erase data</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-trophies" role="dialog" aria-modal="false" aria-label="Trophies" aria-hidden="true" inert>
+  <div class="sheet-handle" aria-hidden="true"></div>
+  <h3>Trophies</h3>
+  <div id="trophy-list" class="trophy-list"></div>
+</div>
+
+<div class="sheet" id="sheet-games" role="dialog" aria-modal="false" aria-label="Pick a game" aria-hidden="true" inert>
+  <div class="sheet-handle" aria-hidden="true"></div>
+  <h3 id="sheet-games-title">Pick a game</h3>
+  <p class="note" id="sheet-games-diff"></p>
+  <div class="game-pick" id="game-pick" role="navigation" aria-label="Games"></div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="static/js/words.js"></script>
-<script src="static/js/dict.js"></script>
-<script src="static/js/puzzle-logic.js"></script>
-<script src="static/js/puzzle.js"></script>
-<script src="static/js/store.js"></script>
-<script src="static/js/theme.js"></script>
-<script src="static/js/app.js"></script>
+<script src="static/js/words.js?v=19"></script>
+<script src="static/js/dict.js?v=19"></script>
+<script src="static/js/puzzle-logic.js?v=19"></script>
+<script src="static/js/puzzle.js?v=19"></script>
+<script src="static/js/store.js?v=19"></script>
+<script src="static/js/fx.js?v=19"></script>
+<script src="static/js/app.js?v=19"></script>
 </body>
 </html>

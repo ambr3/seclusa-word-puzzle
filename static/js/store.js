@@ -27,14 +27,6 @@
   var KEY_SETTINGS = "wordplay.settings";
 
   /*
-   * The theme key is the one the shared template already uses, so the
-   * pre-paint script (theme-boot.js) and this file agree on one value.
-   * "system" is deliberately not a value theme-boot.js honours: it falls
-   * through to the OS preference, which is exactly what "system" means.
-   */
-  var KEY_THEME = "ssc.pref_key_night_mode";
-
-  /*
    * Fallback for blocked storage. Same shape as localStorage, so the rest of
    * the file does not need to know which one it is talking to.
    */
@@ -137,7 +129,9 @@
     return {
       theme: stored.theme === "light" || stored.theme === "dark" ? stored.theme : "system",
       background: normalizeBackground(stored.background),
-      bgCustom: normalizeHex(stored.bgCustom) || "#5faff0"
+      bgCustom: normalizeHex(stored.bgCustom) || "#5faff0",
+      /* Default on — mute from Theme sheet. */
+      sounds: stored.sounds !== false
     };
   }
 
@@ -155,31 +149,16 @@
   }
 
   function getTheme() {
-    try {
-      var v = window.localStorage.getItem(KEY_THEME);
-      if (v === "light" || v === "dark") return v;
-    } catch (err) {
-      /* Fall through. */
-    }
     return getSettings().theme;
   }
 
   /**
-   * Writes the theme in two places on purpose.
-   *
-   * The key the template's pre-paint script reads has to hold "light" or
-   * "dark" for that script to act on it; when the choice is "system" we store
-   * that separately and clear the pre-paint key, so the script follows the OS.
+   * App settings only. This game is fixed white + orange and must not read
+   * or write the shared ssc.pref_key_night_mode key (sibling apps own that).
    */
   function setTheme(theme) {
     var value = theme === "light" || theme === "dark" ? theme : "system";
     setSettings({ theme: value });
-    try {
-      if (value === "system") window.localStorage.removeItem(KEY_THEME);
-      else window.localStorage.setItem(KEY_THEME, value);
-    } catch (err) {
-      writeRaw(KEY_THEME, value);
-    }
     return value;
   }
 
@@ -218,8 +197,8 @@
 
   /**
    * Removes this app's progress and settings only.
-   * Does not touch the shared Seclusa theme key — the Settings erase
-   * handler resets theme to System separately so the UI matches storage.
+   * Does not touch shared ssc.pref_key_* keys. The look stays fixed
+   * white + orange (theme-boot / lockLook), not a stored theme.
    */
   function clearAll() {
     removeRaw(KEY_DATA);

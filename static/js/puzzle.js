@@ -10,6 +10,14 @@
   var DRAG_THRESHOLD = 8;
   var MAX_FOUND_MISSES = 40;
 
+  function clampInt(n, fallback, min, max) {
+    var v = Math.floor(Number(n));
+    if (!isFinite(v)) v = fallback;
+    if (v < min) v = min;
+    if (v > max) v = max;
+    return v;
+  }
+
   function loadPuzzleData() {
     var data = window.Store.getData() || {};
     if (!data.puzzle || typeof data.puzzle !== "object") {
@@ -22,7 +30,9 @@
       };
     }
     var p = data.puzzle;
-    if (!p.progress) p.progress = { level: 1, xp: 0 };
+    if (!p.progress || typeof p.progress !== "object") p.progress = { level: 1, xp: 0 };
+    p.progress.level = clampInt(p.progress.level, 1, 1, 9999);
+    p.progress.xp = clampInt(p.progress.xp, 0, 0, 1000000000);
     if (!p.scores) p.scores = { classic: [], rush: [], zen: [], challenge: [] };
     p.difficulty = Math.min(100, Math.max(1, Math.floor(Number(p.difficulty)) || 1));
     return data;
@@ -38,7 +48,9 @@
    * @param {function(string): void} opts.toast
    * @param {function(string=, string=): void} opts.setStatus
    * @param {function(): void} [opts.onPlayed]
-   * @param {function({won:boolean,reason:string,words:number,score:number}): void} [opts.onRoundEnd]
+   * @param {function({won:boolean,reason:string,words:number,score:number,daily?:boolean}): void} [opts.onRoundEnd]
+   * @param {boolean} [opts.daily]
+   * @param {function(number): void} [opts.onCombo]
    */
   function mount(opts) {
     var root = opts.root;
@@ -46,6 +58,8 @@
     var setStatus = opts.setStatus || function () {};
     var onPlayed = opts.onPlayed || function () {};
     var onRoundEnd = opts.onRoundEnd || function () {};
+    var onCombo = opts.onCombo || function () {};
+    var isDaily = !!opts.daily;
 
     var data = loadPuzzleData();
     var submode = "classic";
@@ -95,11 +109,14 @@
       timerHiddenAt = 0;
       timerInterval = setInterval(function () {
         timeLeft--;
-        paintHud();
         if (timeLeft <= 0) {
+          timeLeft = 0;
+          paintHud();
           stopTimer();
           endRound("timeout");
+          return;
         }
+        paintHud();
       }, 1000);
     }
 
@@ -148,7 +165,9 @@
     function renderMenu() {
       var cfg = PL.levelConfig(difficulty);
       var prog = data.puzzle.progress;
-      var needed = PL.xpNeededFor(prog.level);
+      var lv = clampInt(prog.level, 1, 1, 9999);
+      var xp = clampInt(prog.xp, 0, 0, 1000000000);
+      var needed = clampInt(PL.xpNeededFor(lv), 1, 1, 1000000000);
       root.innerHTML =
         '<div class="start-page pz-menu">' +
           '<div class="start-side">' +
@@ -161,7 +180,7 @@
               '<button type="button" class="btn" id="pz-diff-plus" aria-label="Raise difficulty">+</button>' +
             '</div>' +
             '<p class="meta-line mt10" id="pz-diff-sub"></p>' +
-            '<p class="meta-line">Lv ' + prog.level + ' · ' + prog.xp + ' / ' + needed + ' XP</p>' +
+            '<p class="meta-line">Lv ' + lv + ' · ' + xp + ' / ' + needed + ' XP</p>' +
             '<button type="button" class="btn primary wide mode-play-btn mt14" id="pz-play">Play</button>' +
           '</div>' +
           '<div class="start-main">' +
@@ -292,12 +311,20 @@
       foundMisses = [];
       selected = [];
       selectedSet = Object.create(null);
-      grid = PL.buildGrid(difficulty, Math.random);
+      if (isDaily) {
+        submode = "classic";
+        difficulty = 12;
+        var d = new Date();
+        var dayNum = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+        grid = PL.buildGrid(difficulty, window.Dict.rng(window.Dict.daySeed(dayNum)));
+      } else {
+        grid = PL.buildGrid(difficulty, Math.random);
+      }
       timeLeft = PL.SUBMODES[submode].time;
       playing = true;
       phase = "play";
       lastEndReason = "timeout";
-      setStatus("");
+      setStatus(isDaily ? "Daily Puzzle" : "");
       onPlayed();
       renderPlay();
       armTimer();
@@ -306,18 +333,11 @@
     function renderPlay() {
       var sm = PL.SUBMODES[submode];
       root.innerHTML =
-        '<div class="pz-play">' +
-          '<div class="pz-hud">' +
-            '<div><span class="statkey">Score</span><span class="statvalue" id="pz-score">0</span></div>' +
-            '<div><span class="statkey" id="pz-timer-label">Time</span><span class="statvalue" id="pz-timer">0:00</span></div>' +
-            '<div><span class="statkey">Mode</span><span class="statvalue" id="pz-mode-name"></span></div>' +
-          '</div>' +
-          '<div class="pz-challenge hidden" id="pz-challenge"></div>' +
-          '<div class="pz-rush hidden" id="pz-rush"><div class="pz-rush-fill" id="pz-rush-fill"></div><span id="pz-rush-text"></span></div>' +
-          '<p class="pz-current" id="pz-current">&nbsp;</p>' +
-          '<div class="buttonrow center hidden" id="pz-word-actions">' +
-            '<button type="button" class="btn primary" id="pz-submit">Submit</button>' +
-            '<button type="button" class="btn" id="pz-clear">Clear</button>' +
+        '<div class="pz-play pz-juice plan-face">' +
+          '<h2 class="plan-title">PUZZLE</h2>' +
+          '<div class="pz-top-pills">' +
+            '<div class="pz-pill pz-pill-score"><span class="plan-trophy" aria-hidden="true"></span><span id="pz-score-pill">+0 SCORE</span></div>' +
+            '<div class="pz-pill pz-pill-combo" id="pz-combo"><span class="pz-pill-k">COMBO</span><span class="pz-pill-v" id="pz-combo-mult">×0</span></div>' +
           '</div>' +
           '<div class="pz-board-slot">' +
             '<div class="pz-board">' +
@@ -325,20 +345,37 @@
               '<div class="pz-grid" id="pz-grid"></div>' +
             '</div>' +
           '</div>' +
-          '<div class="buttonrow pz-quit-row">' +
-            '<button type="button" class="btn hidden" id="pz-zen-end">End round</button>' +
-            '<button type="button" class="btn danger" id="pz-quit">Quit</button>' +
+          '<div class="pz-flame" id="pz-flame">' +
+            '<span class="pz-flame-icon" aria-hidden="true"></span>' +
+            '<span class="pz-combo-bar"><span class="pz-combo-fill" id="pz-combo-fill"></span></span>' +
+            '<span class="pz-flame-x" id="pz-flame-x">×0</span>' +
           '</div>' +
-          '<div class="pz-found">' +
-            '<p class="meta-line">Found <span id="pz-found-count">0</span></p>' +
-            '<ul class="pz-found-list" id="pz-found-list"></ul>' +
+          '<div class="pz-last-score" id="pz-last-score"><span class="pz-last-flame" aria-hidden="true"></span><span id="pz-last-text">+0 SCORE</span></div>' +
+          '<div class="plan-keep">' +
+            '<div class="pz-hud">' +
+              '<span id="pz-score">0</span>' +
+              '<span id="pz-timer-label">Time</span>' +
+              '<span id="pz-timer">0:00</span>' +
+              '<span id="pz-mode-name"></span>' +
+            '</div>' +
+            '<div class="pz-challenge hidden" id="pz-challenge"></div>' +
+            '<div class="pz-rush hidden" id="pz-rush"><div class="pz-rush-fill" id="pz-rush-fill"></div><span id="pz-rush-text"></span></div>' +
+            '<p class="pz-current" id="pz-current"></p>' +
+            '<div id="pz-word-actions">' +
+              '<button type="button" id="pz-submit">Submit</button>' +
+              '<button type="button" id="pz-clear">Clear</button>' +
+            '</div>' +
+            '<button type="button" class="hidden" id="pz-zen-end">End round</button>' +
+            '<button type="button" class="hidden" id="pz-quit">Quit</button>' +
+            '<span id="pz-found-count">0</span>' +
           '</div>' +
         '</div>';
+      root._lastScorePts = 0;
 
       gridEl = root.querySelector("#pz-grid");
       svgEl = root.querySelector("#pz-path");
       var modeNameEl = root.querySelector("#pz-mode-name");
-      if (modeNameEl) modeNameEl.textContent = sm.name;
+      if (modeNameEl) modeNameEl.textContent = isDaily ? "Daily" : sm.name;
       paintGrid();
       paintHud();
 
@@ -378,16 +415,16 @@
           cell.className = "pz-cell" + (bonus ? " bonus-" + bonus : "");
           cell.dataset.row = String(r);
           cell.dataset.col = String(c);
+          var letter = document.createElement("span");
+          letter.className = "pz-letter";
+          letter.textContent = grid.letters[r][c];
+          cell.appendChild(letter);
           if (bonus) {
             var lab = document.createElement("span");
             lab.className = "pz-bonus";
             lab.textContent = labels[bonus];
             cell.appendChild(lab);
           }
-          var letter = document.createElement("span");
-          letter.className = "pz-letter";
-          letter.textContent = grid.letters[r][c];
-          cell.appendChild(letter);
           gridEl.appendChild(cell);
         }
       }
@@ -398,6 +435,20 @@
       var timerEl = root.querySelector("#pz-timer");
       var labelEl = root.querySelector("#pz-timer-label");
       if (scoreEl) scoreEl.textContent = String(score);
+      var combo = root.querySelector("#pz-combo");
+      var comboFill = root.querySelector("#pz-combo-fill");
+      var comboMult = root.querySelector("#pz-combo-mult");
+      var flameX = root.querySelector("#pz-flame-x");
+      var scorePill = root.querySelector("#pz-score-pill");
+      var lastScore = root.querySelector("#pz-last-score");
+      if (comboFill) comboFill.style.width = Math.min(100, streak * 20) + "%";
+      if (comboMult) comboMult.textContent = "×" + streak;
+      if (flameX) flameX.textContent = "×" + streak;
+      if (combo) combo.classList.toggle("is-hot", streak >= 3);
+      if (scorePill) scorePill.textContent = "+" + score + " SCORE";
+      var lastText = root.querySelector("#pz-last-text");
+      if (lastText) lastText.textContent = "+" + (root._lastScorePts || 0) + " SCORE";
+      if (lastScore) lastScore.classList.toggle("is-lit", !!root._lastScorePts);
       if (!timerEl) return;
       if (submode === "zen") {
         timerEl.textContent = "∞";
@@ -421,7 +472,10 @@
           var rush = root.querySelector("#pz-rush");
           var fill = root.querySelector("#pz-rush-fill");
           var text = root.querySelector("#pz-rush-text");
-          if (rush) rush.classList.remove("hidden");
+          if (rush) {
+            rush.classList.remove("hidden");
+            rush.classList.toggle("is-pulse", timeLeft <= 20);
+          }
           if (fill) fill.style.width = Math.min(100, (timeLeft / PL.RUSH_TIME_CAP) * 100) + "%";
           if (text) text.textContent = "+" + PL.RUSH_TIME_BONUS + "s per word";
         }
@@ -620,20 +674,26 @@
       var path = selected.slice();
       var word = PL.pathWord(path, grid.letters);
       if (word.length < 2) return;
+      var board = root.querySelector(".pz-board");
       if (foundWords[word]) {
         toast("Already found");
         streak = 0;
+        if (window.Fx) window.Fx.sfx.invalid();
+        paintHud();
         return;
       }
       if (!window.Dict.isWord(word)) {
         toast("Not a word");
         streak = 0;
         addFound(word, 0, true);
+        if (window.Fx) window.Fx.sfx.invalid();
+        paintHud();
         return;
       }
       foundWords[word] = 1;
       var pts = PL.scorePath(path, grid.letters, grid.bonuses);
       streak++;
+      onCombo(streak);
       var bonus = PL.streakBonus(streak);
       var total = pts + bonus;
       score += total;
@@ -643,6 +703,15 @@
         bestWord = word;
       }
       toast("+" + total + (bonus ? " · streak +" + bonus : ""));
+      root._lastScorePts = total;
+      if (window.Fx) {
+        window.Fx.sfx.valid();
+        window.Fx.floatScore(board || gridEl, "+" + total + (streak >= 3 ? " COMBO" : ""));
+        path.forEach(function (cell) {
+          var node = gridEl.children[cell.row * grid.size + cell.col];
+          if (node && window.Fx.pop) window.Fx.pop(node);
+        });
+      }
       if (submode === "rush") {
         timeLeft = Math.min(PL.RUSH_TIME_CAP, timeLeft + PL.RUSH_TIME_BONUS);
       }
@@ -711,7 +780,7 @@
         data.puzzle.scores[submode] = scores;
       }
       savePuzzleData(data);
-      onRoundEnd({ won: won, reason: lastEndReason, words: wordCount, score: score });
+      onRoundEnd({ won: won, reason: lastEndReason, words: wordCount, score: score, daily: isDaily });
       phase = "result";
       renderResult(xpGain, xpResult);
     }
@@ -739,7 +808,6 @@
             '<p class="meta-line mt10" id="pz-result-xp"></p>' +
             '<div class="buttonrow mt14">' +
               '<button type="button" class="btn primary" id="pz-again">Play again</button>' +
-              '<button type="button" class="btn" id="pz-to-menu">Modes</button>' +
             '</div>' +
           '</div>' +
         '</div>';
@@ -752,27 +820,18 @@
       root.querySelector("#pz-result-xp").textContent =
         "+" + (xpGain || 0) + " XP · Lv " + prog.level + " (" + prog.xp + " / " + needed + ")";
       root.querySelector("#pz-again").addEventListener("click", startRound);
-      root.querySelector("#pz-to-menu").addEventListener("click", function () {
-        phase = "menu";
-        renderMenu();
-      });
     }
 
     /** @returns {boolean} true if still inside Puzzle; false → leave to hub */
     function back() {
       if (phase === "play") {
         endRound("quit");
-        return true;
-      }
-      if (phase === "result") {
-        phase = "menu";
-        renderMenu();
-        return true;
+        return phase === "result";
       }
       return false;
     }
 
-    render();
+    startRound();
     return { cleanup: cleanup, back: back, getPhase: function () { return phase; } };
   }
 

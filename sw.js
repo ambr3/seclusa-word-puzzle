@@ -24,7 +24,7 @@
  *     they hard-reload: new hashes, old bytes.
  */
 
-const VERSION = "0.4.3";
+const VERSION = "0.4.4";
 const CACHE_PREFIX = "seclusa-word-puzzle-";
 const CACHE = `${CACHE_PREFIX}v${VERSION}`;
 
@@ -37,12 +37,12 @@ const PRECACHE = [
   "./static/css/seclusa-base.css",
   "./static/css/app.css",
   "./static/js/theme-boot.js",
-  "./static/js/theme.js",
   "./static/js/store.js",
   "./static/js/words.js",
   "./static/js/dict.js",
   "./static/js/puzzle-logic.js",
   "./static/js/puzzle.js",
+  "./static/js/fx.js",
   "./static/js/app.js",
   "./icons/icon.svg",
   "./icons/icon-192.png",
@@ -70,6 +70,52 @@ function cacheable(url) {
 }
 
 /**
+ * Registration scope, not merely same-origin. GitHub Pages hosts every
+ * Seclusa app on one origin; this worker must not see a sibling app's URLs.
+ */
+function inScope(url) {
+  try {
+    var scopeUrl = new URL(self.registration.scope);
+    if (url.origin !== scopeUrl.origin) return false;
+    var scopePath = scopeUrl.pathname;
+    if (scopePath.charAt(scopePath.length - 1) !== "/") scopePath += "/";
+    return url.pathname === scopePath.slice(0, -1) || url.pathname.startsWith(scopePath);
+  } catch (err) {
+    return false;
+  }
+}
+
+/**
+ * HTML asks for shell files as `file.js?v=N`. Precache stores them with no
+ * query. Exact match first (a live fetch already stored the stamped URL);
+ * otherwise the unstamped precache entry, and only for a `?v=` stamp.
+ */
+async function matchCached(cache, request) {
+  var hit = await cache.match(request);
+  if (hit) return hit;
+  var url = new URL(request.url);
+  if (!/^\?v=[0-9][\d.]*$/.test(url.search)) return undefined;
+  url.search = "";
+  return cache.match(url.href);
+}
+
+function acceptableBody(url, response, isNavigate) {
+  var ct = "";
+  try { ct = (response.headers.get("content-type") || "").toLowerCase(); } catch (err) { ct = ""; }
+  if (!ct) return true;
+  var path = url.pathname;
+  if (isNavigate || /\.html?$/.test(path) || path.endsWith("/")) {
+    return ct.indexOf("text/html") !== -1;
+  }
+  if (path.endsWith(".js")) return ct.indexOf("javascript") !== -1;
+  if (path.endsWith(".css")) return ct.indexOf("text/css") !== -1;
+  if (path.endsWith(".svg")) return ct.indexOf("svg") !== -1;
+  if (/\.(png|webp|gif|jpe?g|ico)$/.test(path)) return ct.indexOf("image/") !== -1;
+  if (path.endsWith(".json")) return ct.indexOf("json") !== -1;
+  return true;
+}
+
+/**
  * The cached shell, from this worker's own cache only.
  *
  * A bare `caches.match()` searches every cache on the origin, which is how
@@ -78,24 +124,28 @@ function cacheable(url) {
  */
 async function cachedShell(request) {
   const cache = await caches.open(CACHE);
+  const home = await cache.match("./index.html") || await cache.match("./");
+  if (request.mode === "navigate" && home) return home;
   const hit = await cache.match(request);
   if (hit) return hit;
-  const offline = await cache.match("./offline.html");
-  if (offline) return offline;
-  return cache.match("./");
+  const stamped = await matchCached(cache, request);
+  if (stamped) return stamped;
+  if (home) return home;
+  return (await cache.match("./offline.html")) || Response.error();
 }
 
 const REQUIRED = [
   "./index.html",
   "./offline.html",
+  "./static/css/seclusa-base.css",
   "./static/css/app.css",
   "./static/js/theme-boot.js",
-  "./static/js/theme.js",
   "./static/js/store.js",
   "./static/js/words.js",
   "./static/js/dict.js",
   "./static/js/puzzle-logic.js",
   "./static/js/puzzle.js",
+  "./static/js/fx.js",
   "./static/js/app.js"
 ];
 
@@ -143,23 +193,27 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
 
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  let url;
+  try { url = new URL(request.url); } catch (err) { return; }
+  if (!inScope(url)) return;
 
-  // Navigations and same-origin assets: network first. A deploy must not be
-  // shadowed by stale JS/CSS while a fresh index.html carries new SRI hashes.
-  // Stamp shell assets with ?v=VERSION in HTML/precache so older cache-first
-  // workers miss and fetch fresh bytes.
+  // Navigations and same-scope assets: network first. A deploy must not be
+  // shadowed by stale JS/CSS. Offline, a `?v=` request falls back to the
+  // unstamped precache entry (see matchCached).
   event.respondWith(
     fetch(request)
       .then((response) => {
+        const navigate = request.mode === "navigate";
         // status, not ok: ok is also true for 206, which Cache.put rejects
         // outright. type === "basic" keeps opaque/cross-origin noise out.
+        // Content-type must match the path so a captive-portal HTML page
+        // cannot be stored as app.js.
         if (
           response &&
           response.status === 200 &&
+          response.type === "basic" &&
           cacheable(url) &&
-          (request.mode === "navigate" || response.type === "basic")
+          acceptableBody(url, response, navigate)
         ) {
           const copy = response.clone();
           // waitUntil, not fire-and-forget: once respondWith settles the worker
@@ -170,21 +224,22 @@ self.addEventListener("fetch", (event) => {
           );
           return response;
         }
-        if (request.mode === "navigate") {
-          // The network answered, but not with the app: a proxy error page, a
-          // captive portal, a 404 from a file that has been renamed. Those are
-          // the shapes an offline app meets most often, and showing the error
-          // page is the wrong answer — the cached shell is right there and it
-          // works. So a non-200 falls back to the cache rather than through.
-          return cachedShell(request).then((hit) => hit || response);
-        }
-        return response;
+        return caches.open(CACHE).then(async (cache) => {
+          const hit = await matchCached(cache, request);
+          if (hit) return hit;
+          if (navigate) return cachedShell(request);
+          return response;
+        });
       })
       .catch(async () => {
-        if (request.mode === "navigate") return cachedShell(request);
-        const cache = await caches.open(CACHE);
-        const hit = await cache.match(request);
-        return hit || Response.error();
+        try {
+          if (request.mode === "navigate") return await cachedShell(request);
+          const cache = await caches.open(CACHE);
+          const hit = await matchCached(cache, request);
+          return hit || Response.error();
+        } catch (err) {
+          return Response.error();
+        }
       })
   );
 });

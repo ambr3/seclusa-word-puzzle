@@ -2,26 +2,28 @@
 
 Privacy-first offline word games. Everything runs in your browser. After the first load, no network is required. There are no accounts, ads, analytics, or clue APIs.
 
-Storage keys: `wordplay.data` and `wordplay.settings` (this app only), plus the shared Seclusa theme key `ssc.pref_key_night_mode`. **Erase saved data** clears this app’s progress and settings, then resets Theme to System (and the page background to the default lines). It does not wipe other apps’ data on the origin.
+Storage keys: `wordplay.data` and `wordplay.settings` (this app only). Look is fixed white + orange (no user Theme). **Erase saved data** clears this app’s progress and settings only. It does not wipe other apps’ data on the origin, and does not touch shared Seclusa theme keys.
 
 ---
 
 ## Main menu
 
-The hub lists every game. Tap a game to open **its own start menu** (difficulty, rules, stats, Play).
+The hub is **Easy**, **Medium**, and **Hard**. Tap one, then pick Puzzle, Scrabble, or Blanks. Play starts straight away.
 
-**Settings** (bottom of the main menu) apply to every game:
+**Daily** at the top starts today’s Puzzle board (same for everyone on this device’s local date). Finish a round with a score to clear Daily and unlock the Daily trophy.
+
+**Trophies** on the hub track local wins: First clear, Combo 5, Bingo, Daily done, Perfect blanks. The **Stats** dock opens that same list.
+
+**Settings** in the top bar: Sounds on/off, Dictionary, Erase.
 
 | Setting | What it does |
 |---|---|
-| Theme | System / Light / Dark |
+| Sounds | Soft game sounds on this device |
 | Dictionary | Shows how many words are stored on this device |
 | Help | Summaries of every mode (see also this file) |
-| Erase saved data | Clears progress, scores, and prefs; resets theme to System |
+| Erase saved data | Clears progress, scores, trophies, and prefs |
 
-There is no Theme control in the top bar — use Settings.
-
-**Back** on a start menu returns to the main menu. **Back** or **Menu** during a round returns to that game’s start menu (including Puzzle: mid-round Back leaves the board and restores Puzzle’s mode picker; Back again returns to the hub).
+**Back** during Puzzle ends the round and shows the result. Back again returns to the hub. **Back** during Scrabble or Blanks returns to the hub. On the result screen, **Play again** starts another round and **Hub** leaves.
 
 ---
 
@@ -98,10 +100,8 @@ npm test
 cd test/stress && npm test   # Playwright UI stress
 ```
 
-See [README.md](README.md#testing).
-
 ## License
 
 GPL-3.0 — see [LICENSE](LICENSE).
 
-Made with ❤️ 🇬🇧 · v0.2.0
+Made with ❤️ 🇬🇧 · v0.4.4

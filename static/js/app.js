@@ -1,7 +1,7 @@
 /*
  * Seclusa Word Puzzle — offline word games, one dictionary, no network.
  *
- * Hub = game list. Theme sheet in the topbar.
+ * Hub = game list. Fixed white + orange look. Settings sheet for Sounds.
  * Each mode has a short start menu (Play first; How collapsed).
  */
 
@@ -80,13 +80,70 @@
 
   var DIFFS = ["easy", "medium", "hard"];
 
+  var ACHIEVEMENTS = [
+    { id: "first_clear", name: "First clear", blurb: "Win any round", mark: "1" },
+    { id: "combo_5", name: "Combo 5", blurb: "Puzzle streak of 5", mark: "5" },
+    { id: "bingo", name: "Bingo", blurb: "7-letter Scrabble word", mark: "B" },
+    { id: "daily", name: "Daily done", blurb: "Finish today’s Daily", mark: "D" },
+    { id: "perfect", name: "Perfect blanks", blurb: "Blanks with no misses", mark: "P" }
+  ];
+
+  /* Hub cups row — matches plan/hub.jpg trophy strip */
+  var HUB_CUPS = [
+    { id: "words_50", name: "50 Word Novice", lines: "50<br>WORD<br>NOVICE", need: 50, tone: "hot" },
+    { id: "words_100", name: "100 Word Explorer", lines: "100<br>WORD<br>EXPLORER", need: 100, tone: "ink" },
+    { id: "words_250", name: "250 Word Master", lines: "250<br>WORD<br>MASTER", need: 250, tone: "ink" },
+    { id: "words_500", name: "500 Word Legend", lines: "500<br>WORD<br>LEGEND", need: 500, tone: "hot", crown: true }
+  ];
+
   var state = {
     mode: null,
     phase: "hub", // hub | menu | play
     session: null,
     howOpen: false,
-    seedSalt: 0
+    seedSalt: 0,
+    dailyLaunch: false
   };
+
+  function todayKey() {
+    var d = new Date();
+    var m = d.getMonth() + 1;
+    var day = d.getDate();
+    return d.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (day < 10 ? "0" : "") + day;
+  }
+
+  function ensureMeta(data) {
+    if (!data.achievements || typeof data.achievements !== "object") data.achievements = {};
+    if (!data.daily || typeof data.daily !== "object") data.daily = {};
+    if (!data.scrabble || typeof data.scrabble !== "object") data.scrabble = { scores: { easy: [], medium: [], hard: [] } };
+    if (!data.scrabble.scores) data.scrabble.scores = { easy: [], medium: [], hard: [] };
+    if (!data.blanks || typeof data.blanks !== "object") data.blanks = { streak: 0, bestStreak: 0 };
+    return data;
+  }
+
+  function unlockAchievement(id) {
+    var data = ensureMeta(loadData());
+    if (data.achievements[id]) return false;
+    data.achievements[id] = { at: Date.now() };
+    saveData(data);
+    toast("Trophy · " + (ACHIEVEMENTS.filter(function (a) { return a.id === id; })[0] || { name: id }).name);
+    if (window.Fx) window.Fx.sfx.win();
+    return true;
+  }
+
+  function markDailyDone(score) {
+    var data = ensureMeta(loadData());
+    var key = todayKey();
+    data.daily[key] = { done: true, score: score || 0 };
+    saveData(data);
+    unlockAchievement("daily");
+  }
+
+  function dailyDoneToday() {
+    var data = ensureMeta(loadData());
+    var row = data.daily[todayKey()];
+    return !!(row && row.done);
+  }
 
   function toast(message) {
     var node = $("toast");
@@ -147,19 +204,15 @@
     return window.Dict.rng(window.Dict.daySeed(modeId.charCodeAt(0) * 97 + state.seedSalt));
   }
 
-  /* ---------------------------------------------------------------- theme sheet */
+  /* ---------------------------------------------------------------- settings sheet */
 
   var sheetOpen = false;
 
-  function paintThemeChrome() {
-    if (window.Theme && window.Theme.paintModeChrome) window.Theme.paintModeChrome();
-  }
-
-  function showThemeSheet() {
-    var sheet = $("sheet-theme");
+  function showSettingsSheet() {
+    var sheet = $("sheet-settings");
     var scrim = $("scrim");
     if (!sheet) return;
-    paintThemeChrome();
+    paintSoundsChrome();
     sheet.inert = false;
     sheet.classList.add("open");
     sheet.setAttribute("aria-hidden", "false");
@@ -169,54 +222,188 @@
       scrim.classList.add("open");
     }
     sheetOpen = true;
-    var focus = sheet.querySelector("[data-theme-opt]");
+    var focus = $("btn-sounds");
     if (focus) focus.focus();
   }
 
-  function hideThemeSheet() {
-    var sheet = $("sheet-theme");
+  function hideSettingsSheet() {
+    var sheet = $("sheet-settings");
     var scrim = $("scrim");
     if (!sheet) return;
     sheet.classList.remove("open");
     sheet.inert = true;
     sheet.setAttribute("aria-hidden", "true");
     sheet.setAttribute("aria-modal", "false");
-    if (scrim) {
+    if (scrim && !trophiesOpen && !gamesSheetOpen) {
       scrim.classList.remove("open");
       scrim.hidden = true;
     }
     sheetOpen = false;
-    var btn = $("btn-theme");
+    var btn = $("btn-settings");
     if (btn) btn.focus();
   }
 
-  function wireTheme() {
-    if (window.Theme) {
-      window.Theme.apply(window.Theme.current());
-      if (window.Theme.paintBackground) window.Theme.paintBackground();
+  var trophiesOpen = false;
+
+  function paintSoundsChrome() {
+    var btn = $("btn-sounds");
+    if (!btn || !window.Store) return;
+    var on = window.Store.getSettings().sounds !== false;
+    btn.textContent = on ? "On" : "Off";
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.classList.toggle("active", on);
+  }
+
+  function showTrophiesSheet() {
+    var sheet = $("sheet-trophies");
+    var scrim = $("scrim");
+    if (!sheet) return;
+    paintTrophyList();
+    sheet.inert = false;
+    sheet.classList.add("open");
+    sheet.setAttribute("aria-hidden", "false");
+    sheet.setAttribute("aria-modal", "true");
+    if (scrim) {
+      scrim.hidden = false;
+      scrim.classList.add("open");
     }
-    paintThemeChrome();
-    var themeBtn = $("btn-theme");
-    if (themeBtn) {
-      themeBtn.addEventListener("click", function () {
-        if (sheetOpen) hideThemeSheet();
-        else showThemeSheet();
+    trophiesOpen = true;
+  }
+
+  function hideTrophiesSheet() {
+    var sheet = $("sheet-trophies");
+    var scrim = $("scrim");
+    if (!sheet) return;
+    sheet.classList.remove("open");
+    sheet.inert = true;
+    sheet.setAttribute("aria-hidden", "true");
+    sheet.setAttribute("aria-modal", "false");
+    if (scrim && !sheetOpen && !gamesSheetOpen) {
+      scrim.classList.remove("open");
+      scrim.hidden = true;
+    }
+    trophiesOpen = false;
+    if (state.phase === "hub") {
+      document.querySelectorAll(".exact-dock-btn").forEach(function (b) {
+        b.classList.toggle("is-on", b.getAttribute("data-dock") === "hub");
+      });
+    }
+  }
+
+  function totalWordsFound(data) {
+    var n = 0;
+    Object.keys(data.stats || {}).forEach(function (k) {
+      n += (data.stats[k] && data.stats[k].played) || 0;
+    });
+    return n;
+  }
+
+  function paintTrophyList() {
+    var data = ensureMeta(loadData());
+    var words = totalWordsFound(data);
+    var list = $("trophy-list");
+    var row = $("hub-trophy-row");
+    if (row) {
+      row.innerHTML = "";
+      HUB_CUPS.forEach(function (c) {
+        var on = words >= c.need || !!data.achievements[c.id];
+        if (on && !data.achievements[c.id]) {
+          data.achievements[c.id] = { at: Date.now() };
+          saveData(data);
+        }
+        var chip = document.createElement("div");
+        chip.className = "exact-cup" + (on ? " is-on" : "");
+        chip.setAttribute("role", "listitem");
+        chip.innerHTML =
+          '<span class="exact-cup-ico" aria-hidden="true"></span>' +
+          '<span class="exact-cup-label"></span>';
+        chip.querySelector(".exact-cup-ico").innerHTML = c.crown
+          ? '<svg viewBox="0 0 48 36" width="32" height="24"><path fill="currentColor" d="M4 28 8 10l10 8L24 4l6 14 10-8 4 18z"/></svg>'
+          : '<svg viewBox="0 0 48 48" width="28" height="28"><path fill="currentColor" d="M16 6h16v4a8 8 0 0 1-6 7.7V24h6v4H16v-4h6v-6.3A8 8 0 0 1 16 10V6zM10 8H6v6a8 8 0 0 0 6 7.7V14a10 10 0 0 1-2-6zm28 0v6a10 10 0 0 1-2 6v7.7a8 8 0 0 0 6-7.7V8h-4zM18 32h12v4H18z"/></svg>';
+        chip.querySelector(".exact-cup-ico").classList.toggle("is-hot", c.tone === "hot");
+        chip.querySelector(".exact-cup-label").innerHTML = c.lines;
+        row.appendChild(chip);
+      });
+    }
+    if (list) {
+      list.innerHTML = "";
+      ACHIEVEMENTS.concat(HUB_CUPS.map(function (c) {
+        return { id: c.id, name: c.name, blurb: c.need + "+ rounds played", mark: c.crown ? "♛" : "🏆" };
+      })).forEach(function (a) {
+        var on = !!data.achievements[a.id] || (a.need && words >= a.need);
+        var item = document.createElement("div");
+        item.className = "trophy-item" + (on ? " is-on" : "");
+        item.innerHTML =
+          '<span class="trophy-item-icon" aria-hidden="true"></span>' +
+          '<span><span class="trophy-item-name"></span><span class="trophy-item-blurb"></span></span>' +
+          '<span class="trophy-item-mark"></span>';
+        item.querySelector(".trophy-item-icon").textContent = a.mark;
+        item.querySelector(".trophy-item-name").textContent = a.name;
+        item.querySelector(".trophy-item-blurb").textContent = a.blurb;
+        item.querySelector(".trophy-item-mark").textContent = on ? "Done" : "—";
+        list.appendChild(item);
+      });
+    }
+  }
+
+  function paintDailyBanner() {
+    var btn = $("btn-daily");
+    if (!btn) return;
+    var done = dailyDoneToday();
+    btn.classList.toggle("is-done", done);
+    var copy = btn.querySelector(".exact-daily-copy");
+    if (copy) copy.textContent = done ? "DAILY CLEARED · AGAIN" : "DAILY PLAY TODAY";
+  }
+
+  function lockLook() {
+    try {
+      document.documentElement.setAttribute("data-theme", "light");
+      document.documentElement.setAttribute("data-bg", "white");
+      document.documentElement.style.colorScheme = "light";
+    } catch (err) { /* ignore */ }
+  }
+
+  function wireSettings() {
+    lockLook();
+    paintSoundsChrome();
+    var settingsBtn = $("btn-settings");
+    if (settingsBtn) {
+      settingsBtn.addEventListener("click", function () {
+        if (trophiesOpen) hideTrophiesSheet();
+        if (gamesSheetOpen) hideGamesSheet();
+        if (sheetOpen) hideSettingsSheet();
+        else showSettingsSheet();
       });
     }
     var scrim = $("scrim");
-    if (scrim) scrim.addEventListener("click", hideThemeSheet);
-    document.querySelectorAll("#sheet-theme [data-theme-opt]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var opt = btn.getAttribute("data-theme-opt");
-        if (window.Theme) window.Theme.set(opt);
-        paintThemeChrome();
-        toast("Theme: " + opt);
+    if (scrim) {
+      scrim.addEventListener("click", function () {
+        if (sheetOpen) hideSettingsSheet();
+        if (trophiesOpen) hideTrophiesSheet();
+        if (gamesSheetOpen) hideGamesSheet();
       });
-    });
+    }
+    var soundsBtn = $("btn-sounds");
+    if (soundsBtn) {
+      soundsBtn.addEventListener("click", function () {
+        var cur = window.Store.getSettings().sounds !== false;
+        window.Store.setSettings({ sounds: !cur });
+        paintSoundsChrome();
+        toast("Sounds: " + (!cur ? "on" : "off"));
+        if (!cur && window.Fx) window.Fx.sfx.tap();
+      });
+    }
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && sheetOpen) {
+      if (e.key !== "Escape") return;
+      if (sheetOpen) {
         e.preventDefault();
-        hideThemeSheet();
+        hideSettingsSheet();
+      } else if (trophiesOpen) {
+        e.preventDefault();
+        hideTrophiesSheet();
+      } else if (gamesSheetOpen) {
+        e.preventDefault();
+        hideGamesSheet();
       }
     });
   }
@@ -259,25 +446,29 @@
     state.mode = null;
     state.phase = "hub";
     state.howOpen = false;
-    if (sheetOpen) hideThemeSheet();
+    if (sheetOpen) hideSettingsSheet();
+    if (gamesSheetOpen) hideGamesSheet();
+    if (trophiesOpen) hideTrophiesSheet();
     clearModeTheme();
+    document.body.classList.remove("in-game");
     $("hub-screen").classList.remove("hidden");
     $("play-screen").classList.add("hidden");
     $("btn-back").classList.add("hidden");
     $("brand").textContent = "Seclusa Word Puzzle";
     $("play-actions").innerHTML = "";
-    paintThemeChrome();
+    
     renderHub();
   }
 
   function openMode(modeId) {
     var mode = MODES.filter(function (m) { return m.id === modeId; })[0];
     if (!mode) return;
-    if (sheetOpen) hideThemeSheet();
+    if (sheetOpen) hideSettingsSheet();
     cleanupSession();
     state.mode = mode;
     state.phase = "menu";
     state.howOpen = false;
+    document.body.classList.add("in-game");
     $("hub-screen").classList.add("hidden");
     $("play-screen").classList.remove("hidden");
     $("btn-back").classList.remove("hidden");
@@ -290,19 +481,12 @@
 
   function goBack() {
     if (state.mode && state.mode.id === "puzzle" && state.session && state.session.puzzleBack) {
-      if (state.session.puzzleBack()) {
-        state.phase = "menu";
-        setPlayRootPhase("menu");
-        return;
-      }
+      if (state.session.puzzleBack()) return;
       showHub();
       return;
     }
     if (state.phase === "play" || state.phase === "result") {
-      cleanupSession();
-      state.phase = "menu";
-      setStatus("play-status", "");
-      renderModeShell();
+      showHub();
       return;
     }
     showHub();
@@ -315,36 +499,21 @@
     if (toolbar) {
       toolbar.hidden = state.phase === "menu";
     }
-    if (state.phase === "menu") {
-      // How lives collapsed on the start page
-    } else if ((state.phase === "play" || state.phase === "result") && state.mode.id !== "puzzle") {
-      var toMenu = document.createElement("button");
-      toMenu.type = "button";
-      toMenu.className = "btn";
-      toMenu.textContent = "Menu";
-      toMenu.addEventListener("click", function () {
-        cleanupSession();
-        state.phase = "menu";
-        setStatus("play-status", "");
-        renderModeShell();
-      });
-      actions.appendChild(toMenu);
-    }
-
     var root = $("play-root");
     setPlayRootPhase(state.phase === "play" || state.phase === "result" ? state.phase : "menu");
     root.innerHTML = "";
 
     if (state.mode.id === "puzzle") {
+      state.phase = "play";
+      setPlayRootPhase("play");
+      if (toolbar) toolbar.hidden = false;
       mountPuzzle(root);
       return;
     }
 
-    if (state.phase === "menu") {
-      renderStartMenu(root);
-      return;
-    }
-
+    state.phase = "play";
+    setPlayRootPhase("play");
+    if (toolbar) toolbar.hidden = false;
     startRound();
   }
 
@@ -356,10 +525,16 @@
     var mountPoint = document.createElement("div");
     mountPoint.id = "puzzle-mount";
     root.appendChild(mountPoint);
+    var daily = !!state.dailyLaunch;
+    state.dailyLaunch = false;
     var handle = window.WordPuzzleMode.mount({
       root: mountPoint,
       toast: toast,
       setStatus: function (msg, kind) { setStatus("play-status", msg, kind); },
+      daily: daily,
+      onCombo: function (streak) {
+        if (streak >= 5) unlockAchievement("combo_5");
+      },
       onPlayed: function () {
         bumpStat("puzzle", "played");
         state.phase = "play";
@@ -373,6 +548,13 @@
         var toolbar = document.querySelector("#play-screen .play-toolbar");
         if (toolbar) toolbar.hidden = false;
         if (info && info.won) markWon();
+        if (info && info.daily && ((info.score || 0) > 0 || info.won)) markDailyDone(info.score || 0);
+        if (window.Fx && info && (info.won || (info.score && info.score > 0))) {
+          window.Fx.confetti(info.won ? 36 : 18);
+          if (info.won) window.Fx.sfx.win();
+        }
+        paintDailyBanner();
+        paintTrophyList();
       }
     });
     state.session = {
@@ -394,91 +576,135 @@
         return true;
       }
     };
-    state.phase = "menu";
-    setPlayRootPhase("menu");
+    state.phase = handle.getPhase() === "play" ? "play" : "menu";
+    setPlayRootPhase(state.phase);
+    if (state.phase === "play") {
+      var liveToolbar = document.querySelector("#play-screen .play-toolbar");
+      if (liveToolbar) liveToolbar.hidden = false;
+    }
   }
 
   /* ---------------------------------------------------------------- hub */
 
-  function posterArt(modeId) {
-    var art = document.createElement("span");
-    art.className = "poster-art poster-art-" + modeId;
-    art.setAttribute("aria-hidden", "true");
-    if (modeId === "puzzle") {
-      "WORD PLAY GAME HUNT".split(" ").forEach(function (word, wi) {
-        var row = document.createElement("span");
-        row.className = "poster-art-row" + (wi === 0 ? " on" : "");
-        word.split("").forEach(function (ch) {
-          var cell = document.createElement("span");
-          cell.className = "poster-cell";
-          cell.textContent = ch;
-          row.appendChild(cell);
-        });
-        art.appendChild(row);
-      });
-      return art;
+  var PUZZLE_DIFF_LEVEL = { easy: 12, medium: 40, hard: 75 };
+  var hubPickDiff = "medium";
+  var gamesSheetOpen = false;
+
+  function applyHubDifficulty(diff) {
+    hubPickDiff = DIFFS.indexOf(diff) === -1 ? "medium" : diff;
+    setModeDifficulty("scrabble", hubPickDiff);
+    setModeDifficulty("blanks", hubPickDiff);
+    var pdata = ensureMeta(loadData());
+    if (!pdata.puzzle || typeof pdata.puzzle !== "object") pdata.puzzle = {};
+    pdata.puzzle.difficulty = PUZZLE_DIFF_LEVEL[hubPickDiff] || 40;
+    saveData(pdata);
+  }
+
+  function showGamesSheet(diff) {
+    if (diff) applyHubDifficulty(diff);
+    if (sheetOpen) hideSettingsSheet();
+    if (trophiesOpen) hideTrophiesSheet();
+    var sheet = $("sheet-games");
+    var scrim = $("scrim");
+    var title = $("sheet-games-title");
+    var diffEl = $("sheet-games-diff");
+    var pick = $("game-pick");
+    if (!sheet || !pick) return;
+    if (title) title.textContent = "Games";
+    if (diffEl) {
+      diffEl.textContent = "Difficulty · " + (hubPickDiff || "medium").toUpperCase();
     }
-    if (modeId === "scrabble") {
-      [["Q", 10], ["U", 1], ["I", 1], ["Z", 10], ["E", 1], ["A", 1], ["R", 1]].forEach(function (pair) {
-        var tile = document.createElement("span");
-        tile.className = "poster-tile";
-        var letter = document.createElement("span");
-        letter.className = "poster-tile-l";
-        letter.textContent = pair[0];
-        var val = document.createElement("span");
-        val.className = "poster-tile-v";
-        val.textContent = String(pair[1]);
-        tile.appendChild(letter);
-        tile.appendChild(val);
-        art.appendChild(tile);
+    pick.innerHTML = "";
+    [
+      { id: "puzzle", name: "PUZZLE", line: "Drag a word" },
+      { id: "scrabble", name: "SCRABBLE", line: "7 tiles" },
+      { id: "blanks", name: "BLANKS", line: "Fill the word" }
+    ].forEach(function (g) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "game-pick-btn";
+      btn.innerHTML = "<strong></strong><span></span>";
+      btn.querySelector("strong").textContent = g.name;
+      btn.querySelector("span").textContent = g.line;
+      btn.addEventListener("click", function () {
+        hideGamesSheet();
+        openMode(g.id);
       });
-      return art;
-    }
-    "W_R_D".split("").forEach(function (ch) {
-      var slot = document.createElement("span");
-      slot.className = "poster-blank" + (ch === "_" ? " empty" : "");
-      slot.textContent = ch === "_" ? "" : ch;
-      art.appendChild(slot);
+      pick.appendChild(btn);
     });
-    return art;
+    sheet.removeAttribute("inert");
+    sheet.setAttribute("aria-hidden", "false");
+    sheet.setAttribute("aria-modal", "true");
+    sheet.classList.add("open");
+    if (scrim) {
+      scrim.hidden = false;
+      scrim.classList.add("open");
+    }
+    gamesSheetOpen = true;
+    document.querySelectorAll(".exact-dock-btn").forEach(function (b) {
+      b.classList.toggle("is-on", b.getAttribute("data-dock") === "games");
+    });
+  }
+
+  function hideGamesSheet() {
+    var sheet = $("sheet-games");
+    var scrim = $("scrim");
+    if (sheet) {
+      sheet.classList.remove("open");
+      sheet.setAttribute("aria-hidden", "true");
+      sheet.setAttribute("inert", "");
+    }
+    if (scrim && !sheetOpen && !trophiesOpen) {
+      scrim.classList.remove("open");
+      scrim.hidden = true;
+    }
+    gamesSheetOpen = false;
+    if (state.phase === "hub") {
+      document.querySelectorAll(".exact-dock-btn").forEach(function (b) {
+        b.classList.toggle("is-on", b.getAttribute("data-dock") === "hub");
+      });
+    }
   }
 
   function renderHub() {
+    paintDailyBanner();
+    paintTrophyList();
     var grid = $("mode-grid");
     grid.innerHTML = "";
-    var data = loadData();
-    MODES.forEach(function (mode) {
-      var stats = data.stats[mode.id] || {};
+    [
+      {
+        id: "easy",
+        head: "EASY",
+        line: "4 LETTERS<br>20 BLANKS",
+        icon: '<svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true"><path fill="#fff" d="M18 6a5 5 0 0 1 5 4h7v7a5 5 0 1 1 0 10v7H20a5 5 0 1 1-10 0v-7H6V17h4a5 5 0 1 1 8-4z"/></svg>'
+      },
+      {
+        id: "medium",
+        head: "MEDIUM",
+        line: "6 LETTERS<br>30 BLANKS",
+        icon: '<svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true"><rect x="8" y="8" width="32" height="32" rx="6" fill="none" stroke="#fff" stroke-width="3"/><text x="22" y="32" text-anchor="middle" fill="#fff" font-size="22" font-weight="800" font-family="system-ui,sans-serif">?</text><circle cx="36" cy="34" r="4" fill="#ff6b00"/></svg>'
+      },
+      {
+        id: "hard",
+        head: "HARD",
+        line: "8 LETTERS<br>40 BLANKS",
+        icon: '<svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true"><path fill="#fff" d="M8 30 28 10l6 6-4 4 6 6-6 6-6-6-4 4z"/><path fill="#ff6b00" d="M30 12l4 4-2 2-4-4z"/></svg>'
+      }
+    ].forEach(function (card) {
       var btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "poster mode-" + mode.id + (mode.id === "puzzle" ? " poster-lead" : "");
-      btn.setAttribute("aria-label", mode.name + ". " + mode.blurb);
-
-      var mark = document.createElement("span");
-      mark.className = "poster-watermark";
-      mark.setAttribute("aria-hidden", "true");
-      mark.textContent = mode.mark || mode.name.charAt(0);
-
-      var copy = document.createElement("span");
-      copy.className = "poster-copy";
-      var name = document.createElement("span");
-      name.className = "poster-name";
-      name.textContent = mode.name;
-      var blurb = document.createElement("span");
-      blurb.className = "poster-blurb";
-      blurb.textContent = mode.blurb;
-      var go = document.createElement("span");
-      go.className = "poster-go";
-      var played = stats.played || 0;
-      go.textContent = played ? ("Play · " + played) : "Play";
-      copy.appendChild(name);
-      copy.appendChild(blurb);
-      copy.appendChild(go);
-
-      btn.appendChild(mark);
-      btn.appendChild(copy);
-      btn.appendChild(posterArt(mode.id));
-      btn.addEventListener("click", function () { openMode(mode.id); });
+      btn.className = "exact-card";
+      btn.setAttribute("aria-label", card.head + ". " + card.line.replace(/<br>/g, ", "));
+      btn.innerHTML =
+        '<span class="exact-card-head"></span>' +
+        '<span class="exact-card-body">' +
+          '<span class="exact-card-ico" aria-hidden="true"></span>' +
+          '<span class="exact-card-line"></span>' +
+        '</span>';
+      btn.querySelector(".exact-card-head").textContent = card.head;
+      btn.querySelector(".exact-card-ico").innerHTML = card.icon;
+      btn.querySelector(".exact-card-line").innerHTML = card.line;
+      btn.addEventListener("click", function () { showGamesSheet(card.id); });
       grid.appendChild(btn);
     });
 
@@ -503,115 +729,6 @@
     );
   }
 
-  /* ---------------------------------------------------------------- start menu */
-
-  function renderStartMenu(root) {
-    var mode = state.mode;
-    var hints = DIFF_HINT[mode.id] || {};
-
-    var page = document.createElement("div");
-    page.className = "start-page";
-
-    var side = document.createElement("div");
-    side.className = "start-side";
-    var main = document.createElement("div");
-    main.className = "start-main";
-    page.appendChild(side);
-    page.appendChild(main);
-
-    var title = document.createElement("h2");
-    title.className = "start-title";
-    title.textContent = mode.name;
-    side.appendChild(title);
-
-    var blurb = document.createElement("p");
-    blurb.className = "start-blurb muted";
-    blurb.textContent = mode.blurb;
-    side.appendChild(blurb);
-
-    var diffLabel = document.createElement("p");
-    diffLabel.className = "start-section-label";
-    diffLabel.textContent = "Difficulty";
-    main.appendChild(diffLabel);
-
-    var row = document.createElement("div");
-    row.className = "diff-row";
-    row.id = "diff-row";
-    row.setAttribute("role", "group");
-    row.setAttribute("aria-label", "Difficulty");
-    main.appendChild(row);
-
-    var detail = document.createElement("p");
-    detail.className = "meta-line mt10";
-    detail.id = "diff-detail";
-    main.appendChild(detail);
-
-    var play = document.createElement("button");
-    play.type = "button";
-    play.className = "btn primary wide mode-play-btn mt14";
-    play.id = "btn-mode-play";
-    play.textContent = "Play";
-    main.appendChild(play);
-
-    var howToggle = document.createElement("button");
-    howToggle.type = "button";
-    howToggle.className = "fold-toggle mt14";
-    howToggle.setAttribute("aria-expanded", "false");
-    howToggle.innerHTML = '<span>How to play</span><span class="fold-chev" aria-hidden="true">›</span>';
-    page.appendChild(howToggle);
-
-    var howBox = document.createElement("div");
-    howBox.className = "fold-panel";
-    howBox.hidden = true;
-    var ol = document.createElement("ol");
-    ol.className = "how-steps";
-    (HOW[mode.id] || [mode.blurb]).forEach(function (line) {
-      var li = document.createElement("li");
-      li.textContent = line;
-      ol.appendChild(li);
-    });
-    howBox.appendChild(ol);
-    page.appendChild(howBox);
-
-    root.appendChild(page);
-
-    function paintDiffLabels() {
-      var p = modePrefs(mode.id);
-      detail.textContent = hints[p.difficulty] || "";
-      row.querySelectorAll("button").forEach(function (btn, i) {
-        var d = DIFFS[i];
-        var on = p.difficulty === d;
-        btn.classList.toggle("active", on);
-        btn.setAttribute("aria-checked", on ? "true" : "false");
-      });
-    }
-
-    DIFFS.forEach(function (d) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "theme-chip";
-      btn.textContent = d.charAt(0).toUpperCase() + d.slice(1);
-      btn.addEventListener("click", function () {
-        setModeDifficulty(mode.id, d);
-        paintDiffLabels();
-      });
-      row.appendChild(btn);
-    });
-    paintDiffLabels();
-
-    play.addEventListener("click", function () {
-      state.phase = "play";
-      renderModeShell();
-    });
-
-    howToggle.addEventListener("click", function () {
-      var open = howBox.hidden;
-      howBox.hidden = !open;
-      howToggle.setAttribute("aria-expanded", open ? "true" : "false");
-      howToggle.classList.toggle("open", open);
-    });
-  }
-
   /* ---------------------------------------------------------------- play rounds */
 
   function startRound() {
@@ -632,10 +749,9 @@
       var back = document.createElement("button");
       back.type = "button";
       back.className = "btn mt12";
-      back.textContent = "Back to menu";
+      back.textContent = "Back to hub";
       back.addEventListener("click", function () {
-        state.phase = "menu";
-        renderModeShell();
+        showHub();
       });
       root.appendChild(back);
       return;
@@ -652,6 +768,18 @@
     if (!state.session || state.session.won) return;
     state.session.won = true;
     bumpStat(state.mode.id, "won");
+    unlockAchievement("first_clear");
+  }
+
+  function pushHighScore(bucket, score) {
+    if (!(score > 0)) return;
+    var data = ensureMeta(loadData());
+    if (!data.scrabble.scores[bucket]) data.scrabble.scores[bucket] = [];
+    var list = data.scrabble.scores[bucket];
+    list.push({ score: score, at: Date.now() });
+    list.sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+    data.scrabble.scores[bucket] = list.slice(0, 10);
+    saveData(data);
   }
 
 
@@ -680,12 +808,9 @@
     var menu = document.createElement("button");
     menu.type = "button";
     menu.className = "btn";
-    menu.textContent = "Menu";
+    menu.textContent = "Hub";
     menu.addEventListener("click", function () {
-      cleanupSession();
-      state.phase = "menu";
-      setStatus("play-status", "");
-      renderModeShell();
+      showHub();
     });
     actions.appendChild(again);
     actions.appendChild(menu);
@@ -706,59 +831,65 @@
     var score = 0;
     var done = false;
     var played = [];
+    var wordStreak = 0;
+    var bagStart = bag.length + rack.length;
 
     var stage = document.createElement("div");
-    stage.className = "play-stage";
+    stage.className = "play-stage plan-face";
+    stage.style.position = "relative";
     root.appendChild(stage);
 
+    var badge = document.createElement("h2");
+    badge.className = "plan-badge";
+    badge.textContent = "SCRABBLE";
+    stage.appendChild(badge);
+
     var scoreCard = document.createElement("div");
-    scoreCard.className = "play-block";
+    scoreCard.className = "sb-burst";
+    scoreCard.id = "sb-burst";
     scoreCard.innerHTML =
-      '<p class="play-block-label">Score</p>' +
-      '<div class="play-score-row">' +
-        '<span class="play-score" id="sb-score">0</span>' +
-        '<span class="play-score-meta" id="sb-meta"></span>' +
-      '</div>';
+      '<p class="sb-burst-num" id="sb-score">+0</p>' +
+      '<p class="sb-burst-label" id="sb-meta">SCORE</p>';
     stage.appendChild(scoreCard);
 
-    var wordCard = document.createElement("div");
-    wordCard.className = "play-block";
-    wordCard.innerHTML = '<p class="play-block-label">Your word</p>';
+    var tray = document.createElement("div");
+    tray.className = "sb-tray";
     var wordRow = document.createElement("div");
     wordRow.className = "letter-row scrabble-word";
-    wordCard.appendChild(wordRow);
-    stage.appendChild(wordCard);
+    tray.appendChild(wordRow);
+    stage.appendChild(tray);
 
     var rackCard = document.createElement("div");
-    rackCard.className = "play-block";
-    rackCard.innerHTML = '<p class="play-block-label">Rack</p>';
+    rackCard.className = "sb-rack-card";
     var rackRow = document.createElement("div");
     rackRow.className = "letter-row scrabble-rack";
     rackCard.appendChild(rackRow);
     stage.appendChild(rackCard);
 
+    var bagCard = document.createElement("div");
+    bagCard.className = "sb-bag-card";
+    bagCard.innerHTML =
+      '<div class="sb-bag" id="sb-bag">' +
+        '<div class="sb-bag-draw" aria-hidden="true"></div>' +
+        '<div class="sb-bag-copy">' +
+          '<div class="sb-bag-label"><span>TILES LEFT</span></div>' +
+          '<div class="sb-bag-track"><div class="sb-bag-fill" id="sb-bag-fill"></div></div>' +
+          '<div class="sb-bag-count" id="sb-bag-count"></div>' +
+        '</div>' +
+        '<button type="button" class="sb-bag-go" id="sb-play" aria-label="Play word"></button>' +
+      '</div>';
+    stage.appendChild(bagCard);
+
     var actions = document.createElement("div");
-    actions.className = "buttonrow center";
+    actions.className = "plan-keep";
     actions.innerHTML =
-      '<button type="button" class="btn primary" id="sb-play">Play word</button>' +
-      '<button type="button" class="btn" id="sb-clear">Clear</button>' +
-      '<button type="button" class="btn" id="sb-shuffle">Shuffle</button>';
+      '<button type="button" id="sb-clear">Clear</button>' +
+      '<button type="button" id="sb-shuffle">Shuffle</button>';
     stage.appendChild(actions);
 
-    var hint = document.createElement("p");
-    hint.className = "meta-line";
-    hint.textContent = wantsOnScreenKeyboard()
-      ? "Tap tiles to build a word, then Play."
-      : "Type letters from your rack, Enter to play, Backspace to clear.";
-    stage.appendChild(hint);
-
-    var foundCard = document.createElement("div");
-    foundCard.className = "play-block";
-    foundCard.innerHTML = '<p class="play-block-label">Played</p>';
     var list = document.createElement("div");
-    list.className = "found-list";
-    foundCard.appendChild(list);
-    stage.appendChild(foundCard);
+    list.className = "found-list plan-keep";
+    stage.appendChild(list);
 
     var endHost = document.createElement("div");
     endHost.id = "sb-end-host";
@@ -785,47 +916,78 @@
     function finishRound(won, statusMsg, statusKind) {
       done = true;
       if (won) markWon();
+      pushHighScore(p.difficulty || "medium", score);
       setStatus("play-status", statusMsg, statusKind || null);
       if (won) toast("Target reached");
+      if (window.Fx) {
+        if (won) { window.Fx.confetti(36); window.Fx.sfx.win(); }
+      }
       setPlayRootPhase("result");
       state.phase = "result";
-      actions.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+      stage.querySelectorAll("#sb-play, #sb-clear, #sb-shuffle").forEach(function (b) { b.disabled = true; });
       endHost.innerHTML = "";
       showRoundEnd(endHost, {
         won: won,
         title: won ? "Target reached" : "Tiles gone",
         scoreText: score + " pts",
-        meta: "Target " + p.target + " · " + played.length + " word" + (played.length === 1 ? "" : "s")
+        meta: "Target " + p.target + " · " + played.length + " word" + (played.length === 1 ? "" : "s") +
+          (wordStreak > 1 ? " · streak ×" + wordStreak : "")
       });
       paint();
     }
 
+    function paintBag() {
+      var left = bag.length + (rack.length - picked.length);
+      var fill = stage.querySelector("#sb-bag-fill");
+      var count = stage.querySelector("#sb-bag-count");
+      var bagEl = stage.querySelector("#sb-bag");
+      var pct = bagStart ? Math.max(0, Math.min(100, Math.round((left / bagStart) * 100))) : 0;
+      if (fill) fill.style.width = pct + "%";
+      if (count) count.textContent = left + " / " + bagStart;
+      if (bagEl) bagEl.classList.toggle("is-low", pct <= 25);
+    }
+
     function paint() {
-      scoreCard.querySelector("#sb-score").textContent = String(score);
-      scoreCard.querySelector("#sb-meta").textContent = "/ " + p.target + " · bag " + bag.length;
-      wordRow.innerHTML = "";
-      if (!picked.length) {
-        var empty = document.createElement("span");
-        empty.className = "meta-line";
-        empty.textContent = "Tap tiles below";
-        wordRow.appendChild(empty);
-      } else {
-        picked.forEach(function (idx) {
-          wordRow.appendChild(makeTile(rack[idx], { on: true }));
-        });
+      var burst = stage.querySelector("#sb-burst");
+      if (!burst || !burst.classList.contains("is-bingo")) {
+        scoreCard.querySelector("#sb-score").textContent = "+" + score;
+        scoreCard.querySelector("#sb-meta").textContent = "SCORE";
       }
+      paintBag();
+      wordRow.innerHTML = "";
       rackRow.innerHTML = "";
-      rack.forEach(function (ch, i) {
-        var used = picked.indexOf(i) !== -1;
-        var tile = makeTile(ch, { used: used });
-        tile.disabled = used || done;
+      function addRackTile(parent, ch, i) {
+        var tile = makeTile(ch, {});
+        tile.disabled = done;
+        tile.classList.add("fx-deal");
+        tile.style.animationDelay = (i * 0.04) + "s";
         tile.addEventListener("click", function () {
-          if (done || used) return;
+          if (done) return;
+          if (window.Fx) window.Fx.sfx.tap();
           picked.push(i);
           paint();
         });
-        rackRow.appendChild(tile);
-      });
+        parent.appendChild(tile);
+      }
+      if (!picked.length) {
+        rackCard.hidden = true;
+        rack.forEach(function (ch, i) { addRackTile(wordRow, ch, i); });
+      } else {
+        rackCard.hidden = false;
+        picked.forEach(function (idx) {
+          var tile = makeTile(rack[idx], { on: true });
+          tile.addEventListener("click", function () {
+            if (done) return;
+            picked = picked.filter(function (n) { return n !== idx; });
+            paint();
+          });
+          wordRow.appendChild(tile);
+        });
+        rack.forEach(function (ch, i) {
+          if (picked.indexOf(i) !== -1) return;
+          addRackTile(rackRow, ch, i);
+        });
+      }
       list.innerHTML = "";
       if (!played.length) {
         var none = document.createElement("span");
@@ -863,12 +1025,39 @@
       if (done) return;
       var word = currentWord();
       if (word.length < 2) { toast("Need 2+ letters"); return; }
-      if (!window.Dict.isWord(word)) { toast("Not in word list"); return; }
+      if (!window.Dict.isWord(word)) {
+        wordStreak = 0;
+        if (window.Fx) window.Fx.sfx.invalid();
+        toast("Not in word list");
+        return;
+      }
       var pts = 0;
       for (var i = 0; i < word.length; i++) pts += tileValue(word[i]);
-      if (word.length === 7) pts += 50;
+      var bingo = word.length === 7;
+      if (bingo) {
+        pts += 50;
+        unlockAchievement("bingo");
+        if (window.Fx) window.Fx.burst(stage, "+50 BINGO");
+        var burst = stage.querySelector("#sb-burst");
+        if (burst) {
+          burst.classList.add("is-bingo");
+          scoreCard.querySelector("#sb-score").textContent = "+50";
+          scoreCard.querySelector("#sb-meta").textContent = "BINGO";
+          setTimeout(function () {
+            burst.classList.remove("is-bingo");
+            paint();
+          }, 1200);
+        }
+      }
+      wordStreak++;
+      var streakPts = wordStreak >= 3 ? Math.min(15, (wordStreak - 2) * 3) : 0;
+      pts += streakPts;
       score += pts;
       played.push({ word: word, pts: pts });
+      if (window.Fx) {
+        window.Fx.sfx.valid();
+        window.Fx.floatScore(scoreCard, "+" + pts);
+      }
       var keep = [];
       for (var r = 0; r < rack.length; r++) {
         if (picked.indexOf(r) === -1) keep.push(rack[r]);
@@ -876,7 +1065,11 @@
       rack = keep;
       picked = [];
       refill();
-      setStatus("play-status", word.toUpperCase() + " +" + pts, null);
+      setStatus(
+        "play-status",
+        word.toUpperCase() + " +" + pts + (streakPts ? " · streak +" + streakPts : ""),
+        null
+      );
       if (score >= p.target) {
         finishRound(true, "Target reached — " + score + " pts.", null);
         return;
@@ -931,42 +1124,55 @@
     var misses = 0;
     var done = false;
     var showOsk = wantsOnScreenKeyboard();
+    var dataBl = ensureMeta(loadData()).blanks || { streak: 0, bestStreak: 0 };
 
     var stage = document.createElement("div");
-    stage.className = "play-stage";
+    stage.className = "play-stage plan-face";
     root.appendChild(stage);
 
-    var metaCard = document.createElement("div");
-    metaCard.className = "play-block";
-    metaCard.innerHTML =
-      '<p class="play-block-label">Misses</p>' +
-      '<div class="play-score-row">' +
-        '<span class="play-score" id="bl-misses">0</span>' +
-        '<span class="play-score-meta" id="bl-miss-meta"></span>' +
-      '</div>';
-    stage.appendChild(metaCard);
-
-    if (!showOsk) {
-      var desk = document.createElement("p");
-      desk.className = "meta-line";
-      desk.textContent = "Type letters on your keyboard";
-      stage.appendChild(desk);
-    }
+    var badge = document.createElement("h2");
+    badge.className = "plan-badge";
+    badge.textContent = "BLANKS";
+    stage.appendChild(badge);
 
     var wordCard = document.createElement("div");
-    wordCard.className = "play-block";
-    wordCard.innerHTML = '<p class="play-block-label">Word</p>';
+    wordCard.className = "bl-word-card";
     var wordEl = document.createElement("div");
     wordEl.className = "blanks-word";
     wordCard.appendChild(wordEl);
     stage.appendChild(wordCard);
 
+    var legend = document.createElement("div");
+    legend.className = "bl-legend";
+    legend.innerHTML =
+      '<div class="bl-legend-item"><span class="bl-sample is-wrong">K</span><span>WRONG LETTER</span></div>' +
+      '<div class="bl-legend-item"><span class="bl-sample is-flip">L</span><span>FLIP LETTER</span></div>' +
+      '<div class="bl-legend-item"><span class="bl-sample is-hit">A</span><span>CORRECT LETTER</span></div>';
+    stage.appendChild(legend);
+
+    var metaCard = document.createElement("div");
+    metaCard.className = "bl-cards";
+    metaCard.innerHTML =
+      '<div class="bl-card">' +
+        '<span class="bl-card-ico bl-ico-streak" aria-hidden="true"></span>' +
+        '<span class="bl-card-copy"><strong>WIN STREAK</strong><span id="bl-streak-line">KEEP GOING</span></span>' +
+      '</div>' +
+      '<div class="bl-card bl-card-meter" id="bl-miss-meter">' +
+        '<span class="bl-card-ico bl-ico-sad" aria-hidden="true"></span>' +
+        '<span class="bl-card-copy"><strong>MISS METER</strong><span id="bl-miss-line">TOO MANY MISSES!</span></span>' +
+        '<span class="plan-keep"><span id="bl-misses">0</span><span id="bl-miss-meta"></span><span id="bl-streak"></span></span>' +
+        '<span class="bl-miss-fill" id="bl-miss-fill"></span>' +
+      '</div>' +
+      '<div class="bl-card" id="bl-moves-card">' +
+        '<span class="bl-card-ico bl-ico-bat" aria-hidden="true"></span>' +
+        '<span class="bl-card-copy"><strong>LOW ON MOVES</strong><span id="bl-moves">CHOOSE WISELY!</span></span>' +
+      '</div>';
+    stage.appendChild(metaCard);
+
     var kbCard = document.createElement("div");
-    kbCard.className = "play-block";
-    kbCard.innerHTML = '<p class="play-block-label">Keyboard</p>';
+    kbCard.className = "bl-kb-card";
     var kb = document.createElement("div");
     kb.className = "kb";
-    if (!showOsk) kbCard.hidden = true;
     kbCard.appendChild(kb);
     stage.appendChild(kbCard);
 
@@ -974,9 +1180,33 @@
     endHost.id = "bl-end-host";
     stage.appendChild(endHost);
 
+    function paintMissMeter() {
+      var meter = metaCard.querySelector("#bl-miss-meter");
+      var fill = metaCard.querySelector("#bl-miss-fill");
+      var pct = p.maxMisses ? Math.min(100, Math.round((misses / p.maxMisses) * 100)) : 0;
+      if (fill) fill.style.width = pct + "%";
+      if (meter) {
+        meter.classList.toggle("is-warn", pct >= 50 && pct < 75);
+        meter.classList.toggle("is-danger", pct >= 75);
+      }
+      var streakEl = metaCard.querySelector("#bl-streak");
+      if (streakEl) streakEl.textContent = dataBl.streak ? ("Win streak " + dataBl.streak) : "";
+      var streakLine = stage.querySelector("#bl-streak-line");
+      if (streakLine) streakLine.textContent = dataBl.streak ? (dataBl.streak + " IN A ROW") : "KEEP GOING";
+      var left = Math.max(0, p.maxMisses - misses);
+      var moves = stage.querySelector("#bl-moves");
+      var movesCard = stage.querySelector("#bl-moves-card");
+      var line = stage.querySelector("#bl-miss-line");
+      if (moves) moves.textContent = left <= 2 ? "CHOOSE WISELY!" : (left + " LEFT");
+      if (movesCard) movesCard.classList.toggle("is-hot", left <= 2);
+      if (line) line.textContent = misses === 0 ? "NO MISSES YET" : (misses + " / " + p.maxMisses);
+      if (meter) meter.classList.toggle("is-hot", pct >= 50);
+    }
+
     function paintWord(revealAll) {
       metaCard.querySelector("#bl-misses").textContent = String(misses);
       metaCard.querySelector("#bl-miss-meta").textContent = "/ " + p.maxMisses;
+      paintMissMeter();
       wordEl.innerHTML = "";
       var complete = true;
       for (var i = 0; i < p.word.length; i++) {
@@ -992,6 +1222,7 @@
             slot.classList.add("reveal");
           } else {
             slot.textContent = "";
+            slot.classList.add("empty");
           }
         }
         wordEl.appendChild(slot);
@@ -1002,17 +1233,33 @@
     function finishRound(won) {
       if (done) return;
       done = true;
+      var data = ensureMeta(loadData());
       if (won) {
         markWon();
+        data.blanks.streak = (data.blanks.streak || 0) + 1;
+        if (data.blanks.streak > (data.blanks.bestStreak || 0)) {
+          data.blanks.bestStreak = data.blanks.streak;
+        }
+        saveData(data);
+        dataBl = data.blanks;
         setStatus("play-status", "Word revealed — " + p.word.toUpperCase() + ".", null);
         toast("Word revealed");
+        wordEl.classList.add("is-win");
+        if (misses === 0) unlockAchievement("perfect");
+        if (window.Fx) { window.Fx.confetti(32); window.Fx.sfx.win(); }
+        if (p.daily) markDailyDone(0);
       } else {
+        data.blanks.streak = 0;
+        saveData(data);
+        dataBl = data.blanks;
         setStatus("play-status", "It was " + p.word.toUpperCase() + ".", "warn");
+        if (window.Fx) window.Fx.sfx.invalid();
       }
       setPlayRootPhase("result");
       state.phase = "result";
       paintWord(!won);
       paintKb();
+      paintMissMeter();
       endHost.innerHTML = "";
       showRoundEnd(endHost, {
         won: won,
@@ -1020,6 +1267,7 @@
         scoreText: p.word.toUpperCase(),
         meta: "Misses " + misses + " / " + p.maxMisses
       });
+      paintTrophyList();
     }
 
     function refresh() {
@@ -1030,10 +1278,13 @@
 
     function guess(ch) {
       if (done || revealed[ch] || revealed["_" + ch]) return;
-      if (p.word.indexOf(ch) !== -1) revealed[ch] = 1;
-      else {
+      if (p.word.indexOf(ch) !== -1) {
+        revealed[ch] = 1;
+        if (window.Fx) { window.Fx.sfx.valid(); window.Fx.pop(wordEl); }
+      } else {
         revealed["_" + ch] = 1;
         misses++;
+        if (window.Fx) window.Fx.sfx.invalid();
       }
       paintKb();
       refresh();
@@ -1042,9 +1293,17 @@
     function paintKb() {
       if (!showOsk) return;
       kb.innerHTML = "";
-      ["qwertyuiop", "asdfghjkl", "zxcvbnm"].forEach(function (letters) {
+      ["qwertyuiop", "asdfghjkl", "zxcvbnm"].forEach(function (letters, rowIndex) {
         var row = document.createElement("div");
         row.className = "kb-row";
+        if (rowIndex === 2) {
+          var shift = document.createElement("button");
+          shift.type = "button";
+          shift.className = "kb-key kb-fn";
+          shift.textContent = "SHIFT";
+          shift.disabled = true;
+          row.appendChild(shift);
+        }
         for (var i = 0; i < letters.length; i++) {
           var ch = letters[i];
           var key = document.createElement("button");
@@ -1064,6 +1323,15 @@
             return function () { guess(letter); };
           }(ch));
           row.appendChild(key);
+        }
+        if (rowIndex === 2) {
+          var back = document.createElement("button");
+          back.type = "button";
+          back.className = "kb-key kb-fn";
+          back.textContent = "⌫";
+          back.setAttribute("aria-label", "Backspace");
+          back.disabled = true;
+          row.appendChild(back);
         }
         kb.appendChild(row);
       });
@@ -1087,7 +1355,7 @@
   /* ---------------------------------------------------------------- boot */
 
   function boot() {
-    wireTheme();
+    wireSettings();
 
     if (!window.Dict || !window.Dict.sizes.all) {
       setStatus("hub-status", "Dictionary failed to load.", "bad");
@@ -1095,21 +1363,62 @@
 
     $("btn-back").addEventListener("click", goBack);
 
+    var dailyBtn = $("btn-daily");
+    if (dailyBtn) {
+      dailyBtn.addEventListener("click", function () {
+        state.dailyLaunch = true;
+        openMode("puzzle");
+      });
+    }
+    var trophiesBtn = $("btn-trophies");
+    if (trophiesBtn) {
+      trophiesBtn.addEventListener("click", function () {
+        if (trophiesOpen) hideTrophiesSheet();
+        else {
+          if (sheetOpen) hideSettingsSheet();
+          showTrophiesSheet();
+        }
+      });
+    }
+    function setDock(id) {
+      document.querySelectorAll(".exact-dock-btn, .hub-dock-btn").forEach(function (b) {
+        b.classList.toggle("is-on", b.getAttribute("data-dock") === id);
+      });
+    }
+    var dockHub = $("dock-hub");
+    if (dockHub) {
+      dockHub.addEventListener("click", function () {
+        setDock("hub");
+        showHub();
+        window.scrollTo(0, 0);
+      });
+    }
+    var dockGames = $("dock-games");
+    if (dockGames) {
+      dockGames.addEventListener("click", function () {
+        if (sheetOpen) hideSettingsSheet();
+        if (trophiesOpen) hideTrophiesSheet();
+        showHub();
+        showGamesSheet(hubPickDiff || "medium");
+      });
+    }
+    var dockStats = $("dock-stats");
+    if (dockStats) {
+      dockStats.addEventListener("click", function () {
+        setDock("stats");
+        if (sheetOpen) hideSettingsSheet();
+        if (gamesSheetOpen) hideGamesSheet();
+        showTrophiesSheet();
+      });
+    }
+
     $("btn-clear").addEventListener("click", function () {
       var button = $("btn-clear");
       if (button.getAttribute("data-armed") === "yes") {
         window.Store.clearAll();
-        if (window.Theme) {
-          window.Theme.set("system");
-          if (window.Theme.setBackground) window.Theme.setBackground("grid");
-          else if (window.Theme.paintBackground) window.Theme.paintBackground();
-        } else if (document.documentElement) {
-          document.documentElement.removeAttribute("data-theme");
-          document.documentElement.setAttribute("data-bg", "grid");
-        }
+        lockLook();
         button.removeAttribute("data-armed");
         button.textContent = "Erase data";
-        paintThemeChrome();
         renderHub();
         toast("Saved data erased.");
         return;
@@ -1123,15 +1432,13 @@
     });
 
     function closeFolds(except) {
-      ["hub-instructions", "hub-dict"].forEach(function (id) {
+      ["hub-instructions"].forEach(function (id) {
         if (id === except) return;
         var el = $(id);
         if (el) el.hidden = true;
       });
       var instr = $("btn-instructions");
-      var dict = $("btn-dict-toggle");
       if (instr && except !== "hub-instructions") instr.setAttribute("aria-expanded", "false");
-      if (dict && except !== "hub-dict") dict.setAttribute("aria-expanded", "false");
     }
 
     var instrBtn = $("btn-instructions");
@@ -1166,21 +1473,6 @@
         });
         instrBox.hidden = false;
         instrBtn.setAttribute("aria-expanded", "true");
-      });
-    }
-
-    var dictBtn = $("btn-dict-toggle");
-    var dictBox = $("hub-dict");
-    if (dictBtn && dictBox) {
-      dictBtn.addEventListener("click", function () {
-        if (!dictBox.hidden) {
-          dictBox.hidden = true;
-          dictBtn.setAttribute("aria-expanded", "false");
-          return;
-        }
-        closeFolds("hub-dict");
-        dictBox.hidden = false;
-        dictBtn.setAttribute("aria-expanded", "true");
       });
     }
 
