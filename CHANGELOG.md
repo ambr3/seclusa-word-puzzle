@@ -2,6 +2,13 @@
 
 All notable changes to **Seclusa Word Puzzle**.
 
+## 0.4.5 — 2026-12-15
+
+### Changed
+- White app on orange ground (flip in Settings → Colours).
+- Rounded frame around the app; soft cards, dock, and play chrome.
+- Three hub games first; difficulty after pick. Back sits inside the play card.
+
 ## 0.4.4 — 2026-12-14
 
 ### Changed

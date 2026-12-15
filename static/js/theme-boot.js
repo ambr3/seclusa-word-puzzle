@@ -8,5 +8,12 @@
     root.setAttribute("data-theme", "light");
     root.setAttribute("data-bg", "white");
     root.style.colorScheme = "light";
+    var look = "orange";
+    try {
+      var raw = window.localStorage.getItem("wordplay.settings");
+      var saved = raw ? JSON.parse(raw) : null;
+      if (saved && saved.look === "white") look = "white";
+    } catch (e) { /* keep orange */ }
+    root.setAttribute("data-look", look);
   } catch (err) { /* never throw */ }
 })();

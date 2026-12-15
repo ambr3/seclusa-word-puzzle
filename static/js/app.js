@@ -355,11 +355,25 @@
     if (copy) copy.textContent = done ? "DAILY CLEARED · AGAIN" : "DAILY PLAY TODAY";
   }
 
+  function paintLook() {
+    var look = "orange";
+    try {
+      if (window.Store && window.Store.getSettings().look === "white") look = "white";
+    } catch (err) { /* keep orange */ }
+    document.documentElement.setAttribute("data-look", look);
+    var btn = $("btn-look");
+    if (btn) {
+      btn.textContent = look === "white" ? "Orange on white" : "White on orange";
+      btn.setAttribute("aria-pressed", look === "white" ? "true" : "false");
+    }
+  }
+
   function lockLook() {
     try {
       document.documentElement.setAttribute("data-theme", "light");
       document.documentElement.setAttribute("data-bg", "white");
       document.documentElement.style.colorScheme = "light";
+      paintLook();
     } catch (err) { /* ignore */ }
   }
 
@@ -381,6 +395,14 @@
         if (sheetOpen) hideSettingsSheet();
         if (trophiesOpen) hideTrophiesSheet();
         if (gamesSheetOpen) hideGamesSheet();
+      });
+    }
+    var lookBtn = $("btn-look");
+    if (lookBtn) {
+      lookBtn.addEventListener("click", function () {
+        var cur = window.Store.getSettings().look === "white" ? "white" : "orange";
+        window.Store.setSettings({ look: cur === "white" ? "orange" : "white" });
+        paintLook();
       });
     }
     var soundsBtn = $("btn-sounds");
@@ -587,8 +609,33 @@
   /* ---------------------------------------------------------------- hub */
 
   var PUZZLE_DIFF_LEVEL = { easy: 12, medium: 40, hard: 75 };
+  var hubPickGame = null;
   var hubPickDiff = "medium";
   var gamesSheetOpen = false;
+
+  var HUB_GAMES = [
+    { id: "puzzle", name: "PUZZLE", line: "Drag a word" },
+    { id: "scrabble", name: "SCRABBLE", line: "7 tiles" },
+    { id: "blanks", name: "BLANKS", line: "Fill blanks" }
+  ];
+
+  var DIFF_LINES = {
+    puzzle: {
+      easy: "Small board · short words",
+      medium: "Medium board · more words",
+      hard: "Big board · hard pool"
+    },
+    scrabble: {
+      easy: "Easy rack · shorter targets",
+      medium: "Normal rack",
+      hard: "Hard rack · longer targets"
+    },
+    blanks: {
+      easy: "4–5 letters · 8 misses",
+      medium: "5–6 letters · 6 misses",
+      hard: "7–8 letters · 4 misses"
+    }
+  };
 
   function applyHubDifficulty(diff) {
     hubPickDiff = DIFFS.indexOf(diff) === -1 ? "medium" : diff;
@@ -600,8 +647,46 @@
     saveData(pdata);
   }
 
-  function showGamesSheet(diff) {
-    if (diff) applyHubDifficulty(diff);
+  function posterArt(modeId) {
+    var art = document.createElement("span");
+    art.className = "poster-art poster-art-" + modeId;
+    art.setAttribute("aria-hidden", "true");
+    if (modeId === "puzzle") {
+      "WORD".split("").forEach(function (ch) {
+        var cell = document.createElement("span");
+        cell.className = "poster-cell";
+        cell.textContent = ch;
+        art.appendChild(cell);
+      });
+      return art;
+    }
+    if (modeId === "scrabble") {
+      [["Q", 10], ["U", 1], ["I", 1], ["Z", 10]].forEach(function (pair) {
+        var tile = document.createElement("span");
+        tile.className = "poster-tile";
+        var letter = document.createElement("span");
+        letter.className = "poster-tile-l";
+        letter.textContent = pair[0];
+        var val = document.createElement("span");
+        val.className = "poster-tile-v";
+        val.textContent = String(pair[1]);
+        tile.appendChild(letter);
+        tile.appendChild(val);
+        art.appendChild(tile);
+      });
+      return art;
+    }
+    "W_R_D".split("").forEach(function (ch) {
+      var slot = document.createElement("span");
+      slot.className = "poster-blank" + (ch === "_" ? " empty" : "");
+      slot.textContent = ch === "_" ? "" : ch;
+      art.appendChild(slot);
+    });
+    return art;
+  }
+
+  /** Difficulty sheet after a game is chosen. Pass null to pick a game first. */
+  function showGamesSheet(modeId) {
     if (sheetOpen) hideSettingsSheet();
     if (trophiesOpen) hideTrophiesSheet();
     var sheet = $("sheet-games");
@@ -610,28 +695,50 @@
     var diffEl = $("sheet-games-diff");
     var pick = $("game-pick");
     if (!sheet || !pick) return;
-    if (title) title.textContent = "Games";
-    if (diffEl) {
-      diffEl.textContent = "Difficulty · " + (hubPickDiff || "medium").toUpperCase();
-    }
+
     pick.innerHTML = "";
-    [
-      { id: "puzzle", name: "PUZZLE", line: "Drag a word" },
-      { id: "scrabble", name: "SCRABBLE", line: "7 tiles" },
-      { id: "blanks", name: "BLANKS", line: "Fill the word" }
-    ].forEach(function (g) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "game-pick-btn";
-      btn.innerHTML = "<strong></strong><span></span>";
-      btn.querySelector("strong").textContent = g.name;
-      btn.querySelector("span").textContent = g.line;
-      btn.addEventListener("click", function () {
-        hideGamesSheet();
-        openMode(g.id);
+
+    if (!modeId) {
+      hubPickGame = null;
+      if (title) title.textContent = "Games";
+      if (diffEl) diffEl.textContent = "Pick a game";
+      sheet.setAttribute("aria-label", "Pick a game");
+      HUB_GAMES.forEach(function (g) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "game-pick-btn";
+        btn.innerHTML = "<strong></strong><span></span>";
+        btn.querySelector("strong").textContent = g.name;
+        btn.querySelector("span").textContent = g.line;
+        btn.addEventListener("click", function () {
+          hideGamesSheet();
+          showGamesSheet(g.id);
+        });
+        pick.appendChild(btn);
       });
-      pick.appendChild(btn);
-    });
+    } else {
+      hubPickGame = modeId;
+      var game = HUB_GAMES.filter(function (g) { return g.id === modeId; })[0];
+      var hints = DIFF_LINES[modeId] || {};
+      if (title) title.textContent = "Difficulty";
+      if (diffEl) diffEl.textContent = (game && game.name) || modeId;
+      sheet.setAttribute("aria-label", "Pick difficulty");
+      DIFFS.forEach(function (d) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "game-pick-btn";
+        btn.innerHTML = "<strong></strong><span></span>";
+        btn.querySelector("strong").textContent = d.toUpperCase();
+        btn.querySelector("span").textContent = hints[d] || "";
+        btn.addEventListener("click", function () {
+          applyHubDifficulty(d);
+          hideGamesSheet();
+          openMode(modeId);
+        });
+        pick.appendChild(btn);
+      });
+    }
+
     sheet.removeAttribute("inert");
     sheet.setAttribute("aria-hidden", "false");
     sheet.setAttribute("aria-modal", "true");
@@ -671,40 +778,19 @@
     paintTrophyList();
     var grid = $("mode-grid");
     grid.innerHTML = "";
-    [
-      {
-        id: "easy",
-        head: "EASY",
-        line: "4 LETTERS<br>20 BLANKS",
-        icon: '<svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true"><path fill="#fff" d="M18 6a5 5 0 0 1 5 4h7v7a5 5 0 1 1 0 10v7H20a5 5 0 1 1-10 0v-7H6V17h4a5 5 0 1 1 8-4z"/></svg>'
-      },
-      {
-        id: "medium",
-        head: "MEDIUM",
-        line: "6 LETTERS<br>30 BLANKS",
-        icon: '<svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true"><rect x="8" y="8" width="32" height="32" rx="6" fill="none" stroke="#fff" stroke-width="3"/><text x="22" y="32" text-anchor="middle" fill="#fff" font-size="22" font-weight="800" font-family="system-ui,sans-serif">?</text><circle cx="36" cy="34" r="4" fill="#ff6b00"/></svg>'
-      },
-      {
-        id: "hard",
-        head: "HARD",
-        line: "8 LETTERS<br>40 BLANKS",
-        icon: '<svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true"><path fill="#fff" d="M8 30 28 10l6 6-4 4 6 6-6 6-6-6-4 4z"/><path fill="#ff6b00" d="M30 12l4 4-2 2-4-4z"/></svg>'
-      }
-    ].forEach(function (card) {
+    HUB_GAMES.forEach(function (game) {
       var btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "exact-card";
-      btn.setAttribute("aria-label", card.head + ". " + card.line.replace(/<br>/g, ", "));
+      btn.className = "exact-poster";
+      btn.setAttribute("aria-label", game.name + ". " + game.line);
       btn.innerHTML =
-        '<span class="exact-card-head"></span>' +
-        '<span class="exact-card-body">' +
-          '<span class="exact-card-ico" aria-hidden="true"></span>' +
-          '<span class="exact-card-line"></span>' +
-        '</span>';
-      btn.querySelector(".exact-card-head").textContent = card.head;
-      btn.querySelector(".exact-card-ico").innerHTML = card.icon;
-      btn.querySelector(".exact-card-line").innerHTML = card.line;
-      btn.addEventListener("click", function () { showGamesSheet(card.id); });
+        '<span class="exact-poster-head"></span>' +
+        '<span class="exact-poster-art"></span>' +
+        '<span class="exact-poster-line"></span>';
+      btn.querySelector(".exact-poster-head").textContent = game.name;
+      btn.querySelector(".exact-poster-art").appendChild(posterArt(game.id));
+      btn.querySelector(".exact-poster-line").textContent = game.line;
+      btn.addEventListener("click", function () { showGamesSheet(game.id); });
       grid.appendChild(btn);
     });
 
@@ -1399,7 +1485,7 @@
         if (sheetOpen) hideSettingsSheet();
         if (trophiesOpen) hideTrophiesSheet();
         showHub();
-        showGamesSheet(hubPickDiff || "medium");
+        showGamesSheet(null);
       });
     }
     var dockStats = $("dock-stats");
@@ -1431,48 +1517,25 @@
       }, 4000);
     });
 
-    function closeFolds(except) {
-      ["hub-instructions"].forEach(function (id) {
-        if (id === except) return;
-        var el = $(id);
-        if (el) el.hidden = true;
-      });
-      var instr = $("btn-instructions");
-      if (instr && except !== "hub-instructions") instr.setAttribute("aria-expanded", "false");
-    }
-
-    var instrBtn = $("btn-instructions");
-    var instrBox = $("hub-instructions");
-    if (instrBtn && instrBox) {
-      instrBtn.addEventListener("click", function () {
-        if (!instrBox.hidden) {
-          instrBox.hidden = true;
-          instrBtn.setAttribute("aria-expanded", "false");
-          return;
-        }
-        closeFolds("hub-instructions");
-        instrBox.innerHTML = "";
-        MODES.forEach(function (mode) {
-          var block = document.createElement("div");
-          block.className = "mt12 how-play";
-          var h = document.createElement("p");
-          h.className = "nomargin";
-          var strong = document.createElement("strong");
-          strong.textContent = mode.name;
-          h.appendChild(strong);
-          block.appendChild(h);
-          var ol = document.createElement("ol");
-          ol.className = "how-steps";
-          (HOW[mode.id] || [mode.blurb]).forEach(function (line) {
-            var li = document.createElement("li");
-            li.textContent = line;
-            ol.appendChild(li);
-          });
-          block.appendChild(ol);
-          instrBox.appendChild(block);
+    var howHost = $("settings-how");
+    if (howHost) {
+      howHost.innerHTML = "";
+      MODES.forEach(function (mode) {
+        var block = document.createElement("div");
+        block.className = "settings-how-block";
+        var h = document.createElement("p");
+        h.className = "settings-how-title";
+        h.textContent = mode.name;
+        block.appendChild(h);
+        var ol = document.createElement("ol");
+        ol.className = "how-steps";
+        (HOW[mode.id] || [mode.blurb]).forEach(function (line) {
+          var li = document.createElement("li");
+          li.textContent = line;
+          ol.appendChild(li);
         });
-        instrBox.hidden = false;
-        instrBtn.setAttribute("aria-expanded", "true");
+        block.appendChild(ol);
+        howHost.appendChild(block);
       });
     }
 

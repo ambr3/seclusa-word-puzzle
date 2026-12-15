@@ -17,9 +17,9 @@
 
   <title>Seclusa Word Puzzle</title>
 
-  <script src="static/js/theme-boot.js?v=19"></script>
-  <link rel="stylesheet" href="static/css/seclusa-base.css?v=19">
-  <link rel="stylesheet" href="static/css/app.css?v=19">
+  <script src="static/js/theme-boot.js?v=32"></script>
+  <link rel="stylesheet" href="static/css/seclusa-base.css?v=22">
+  <link rel="stylesheet" href="static/css/app.css?v=39">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -59,20 +59,15 @@
       <span class="exact-daily-copy">DAILY PLAY TODAY</span>
     </button>
 
-    <section class="exact-note" aria-label="Games">
-      <div class="exact-note-perf" aria-hidden="true"></div>
-      <div class="exact-note-head">
-        <span class="exact-note-mark" aria-hidden="true">S.<span class="exact-note-dot"></span></span>
-        <p class="exact-note-title">PUZZLE<br><span>SCRABBLE BLANKS</span></p>
-        <button type="button" class="exact-help" id="btn-instructions" aria-expanded="false" aria-controls="hub-instructions" aria-label="Help">?</button>
+    <section class="exact-games" aria-label="Games">
+      <div class="exact-games-head">
+        <div class="exact-choose-row" aria-hidden="true">
+          <span class="exact-rule orange"></span>
+          <span class="exact-choose">CHOOSE A GAME</span>
+          <span class="exact-rule orange"></span>
+        </div>
       </div>
-      <p class="exact-note-lede">Fill in the blanks and sharpen your word skills.</p>
-      <div class="exact-choose-row" aria-hidden="true">
-        <span class="exact-rule orange"></span>
-        <span class="exact-choose">CHOOSE A PUZZLE</span>
-        <span class="exact-rule orange"></span>
-      </div>
-      <div class="exact-cards" id="mode-grid" role="navigation" aria-label="Games"></div>
+      <div class="exact-posters" id="mode-grid" role="navigation" aria-label="Games"></div>
     </section>
 
     <section class="exact-cups" aria-labelledby="hub-trophies-title">
@@ -83,8 +78,6 @@
       </div>
       <div class="exact-cups-row" id="hub-trophy-row" role="list"></div>
     </section>
-
-    <div class="hub-fold" id="hub-instructions" hidden></div>
 
   </main>
 </div>
@@ -123,6 +116,12 @@
   <div class="theme-mode-row" role="group" aria-label="Sounds">
     <button type="button" class="theme-chip" id="btn-sounds" aria-pressed="true">On</button>
   </div>
+  <p class="note">Colours</p>
+  <div class="theme-mode-row" role="group" aria-label="Colours">
+    <button type="button" class="theme-chip" id="btn-look">White on orange</button>
+  </div>
+  <p class="note">How to play</p>
+  <div id="settings-how" class="settings-how"></div>
   <p class="note">Dictionary</p>
   <p class="meta-line" id="dict-stats"></p>
   <p class="muted settings-note" id="dict-disclaimer">
@@ -146,19 +145,19 @@
 
 <div class="sheet" id="sheet-games" role="dialog" aria-modal="false" aria-label="Pick a game" aria-hidden="true" inert>
   <div class="sheet-handle" aria-hidden="true"></div>
-  <h3 id="sheet-games-title">Pick a game</h3>
+  <h3 id="sheet-games-title">Difficulty</h3>
   <p class="note" id="sheet-games-diff"></p>
-  <div class="game-pick" id="game-pick" role="navigation" aria-label="Games"></div>
+  <div class="game-pick" id="game-pick" role="navigation" aria-label="Difficulty"></div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="static/js/words.js?v=19"></script>
-<script src="static/js/dict.js?v=19"></script>
-<script src="static/js/puzzle-logic.js?v=19"></script>
-<script src="static/js/puzzle.js?v=19"></script>
-<script src="static/js/store.js?v=19"></script>
-<script src="static/js/fx.js?v=19"></script>
-<script src="static/js/app.js?v=19"></script>
+<script src="static/js/words.js?v=22"></script>
+<script src="static/js/dict.js?v=22"></script>
+<script src="static/js/puzzle-logic.js?v=22"></script>
+<script src="static/js/puzzle.js?v=22"></script>
+<script src="static/js/store.js?v=32"></script>
+<script src="static/js/fx.js?v=22"></script>
+<script src="static/js/app.js?v=32"></script>
 </body>
 </html>

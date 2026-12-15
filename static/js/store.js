@@ -130,8 +130,10 @@
       theme: stored.theme === "light" || stored.theme === "dark" ? stored.theme : "system",
       background: normalizeBackground(stored.background),
       bgCustom: normalizeHex(stored.bgCustom) || "#5faff0",
-      /* Default on — mute from Theme sheet. */
-      sounds: stored.sounds !== false
+      /* Default on — mute from Settings. */
+      sounds: stored.sounds !== false,
+      /* orange = white app on orange. white = the flip. */
+      look: stored.look === "white" ? "white" : "orange"
     };
   }
 
