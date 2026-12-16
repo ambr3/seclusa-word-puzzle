@@ -318,8 +318,8 @@
           '<span class="exact-cup-ico" aria-hidden="true"></span>' +
           '<span class="exact-cup-label"></span>';
         chip.querySelector(".exact-cup-ico").innerHTML = c.crown
-          ? '<svg viewBox="0 0 48 36" width="32" height="24"><path fill="currentColor" d="M4 28 8 10l10 8L24 4l6 14 10-8 4 18z"/></svg>'
-          : '<svg viewBox="0 0 48 48" width="28" height="28"><path fill="currentColor" d="M16 6h16v4a8 8 0 0 1-6 7.7V24h6v4H16v-4h6v-6.3A8 8 0 0 1 16 10V6zM10 8H6v6a8 8 0 0 0 6 7.7V14a10 10 0 0 1-2-6zm28 0v6a10 10 0 0 1-2 6v7.7a8 8 0 0 0 6-7.7V8h-4zM18 32h12v4H18z"/></svg>';
+          ? '<svg viewBox="0 0 48 48" width="34" height="34"><use href="#i-crown"/></svg>'
+          : '<svg viewBox="0 0 48 48" width="34" height="34"><use href="#i-trophy"/></svg>';
         chip.querySelector(".exact-cup-ico").classList.toggle("is-hot", c.tone === "hot");
         chip.querySelector(".exact-cup-label").innerHTML = c.lines;
         row.appendChild(chip);
@@ -337,7 +337,12 @@
           '<span class="trophy-item-icon" aria-hidden="true"></span>' +
           '<span><span class="trophy-item-name"></span><span class="trophy-item-blurb"></span></span>' +
           '<span class="trophy-item-mark"></span>';
-        item.querySelector(".trophy-item-icon").textContent = a.mark;
+        var markEl = item.querySelector(".trophy-item-icon");
+        if (a.mark === "\uD83C\uDFC6" || a.mark === "\u265B") {
+          markEl.innerHTML = '<svg viewBox="0 0 48 48" width="30" height="30"><use href="#' + (a.mark === "\u265B" ? "i-crown" : "i-trophy") + '"/></svg>';
+        } else {
+          markEl.textContent = a.mark;
+        }
         item.querySelector(".trophy-item-name").textContent = a.name;
         item.querySelector(".trophy-item-blurb").textContent = a.blurb;
         item.querySelector(".trophy-item-mark").textContent = on ? "Done" : "—";
@@ -648,40 +653,14 @@
   }
 
   function posterArt(modeId) {
-    var art = document.createElement("span");
+    var art = document.createElement("img");
     art.className = "poster-art poster-art-" + modeId;
+    art.src = "static/img/poster-" + modeId + ".svg";
+    art.alt = "";
+    art.width = 120;
+    art.height = 76;
+    art.decoding = "async";
     art.setAttribute("aria-hidden", "true");
-    if (modeId === "puzzle") {
-      "WORD".split("").forEach(function (ch) {
-        var cell = document.createElement("span");
-        cell.className = "poster-cell";
-        cell.textContent = ch;
-        art.appendChild(cell);
-      });
-      return art;
-    }
-    if (modeId === "scrabble") {
-      [["Q", 10], ["U", 1], ["I", 1], ["Z", 10]].forEach(function (pair) {
-        var tile = document.createElement("span");
-        tile.className = "poster-tile";
-        var letter = document.createElement("span");
-        letter.className = "poster-tile-l";
-        letter.textContent = pair[0];
-        var val = document.createElement("span");
-        val.className = "poster-tile-v";
-        val.textContent = String(pair[1]);
-        tile.appendChild(letter);
-        tile.appendChild(val);
-        art.appendChild(tile);
-      });
-      return art;
-    }
-    "W_R_D".split("").forEach(function (ch) {
-      var slot = document.createElement("span");
-      slot.className = "poster-blank" + (ch === "_" ? " empty" : "");
-      slot.textContent = ch === "_" ? "" : ch;
-      art.appendChild(slot);
-    });
     return art;
   }
 

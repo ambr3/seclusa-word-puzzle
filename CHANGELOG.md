@@ -2,6 +2,18 @@
 
 All notable changes to **Seclusa Word Puzzle**.
 
+## 0.5.0 — 2026-12-16
+
+### Changed
+- New skin: dim warm sand instead of white, ember orange, raised 3D cards, tiles, buttons and dock (`skin.css`).
+- New glossy icons (dock, daily, trophies, flame, Blanks meters) and drawn poster art for the three games.
+- Both looks (orange / white) share the new dim palette.
+
+### Fixed
+- Puzzle, Scrabble and Blanks no longer overlap or clip when the browser is zoomed to 125% or more; the game scrolls instead.
+- Hub poster art and trophy icons stay inside their cards on short screens.
+- Puzzle path glow lines up with the tiles.
+
 ## 0.4.5 — 2026-12-15
 
 ### Changed

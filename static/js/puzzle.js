@@ -641,7 +641,8 @@
     }
 
     function getCellCenter(r, c) {
-      var rect = gridEl.getBoundingClientRect();
+      // The path layer covers the whole board (padding included), so measure from it.
+      var rect = (svgEl || gridEl).getBoundingClientRect();
       var cellRect = gridEl.children[r * grid.size + c].getBoundingClientRect();
       return {
         x: cellRect.left - rect.left + cellRect.width / 2,

@@ -1880,8 +1880,8 @@ body:has(#hub-screen.hub-exact:not(.hidden)) .theme-btn {
   margin: 0 auto;
   flex: 1;
   min-height: 0;
-  overflow: hidden;
-  overscroll-behavior: none;
+  overflow-x: hidden;
+  overflow-y: auto;
   padding: clamp(2px, 0.8vh, 8px) 14px 0;
   grid-template-columns: none;
   grid-template-rows: none;
@@ -3160,7 +3160,8 @@ body.in-game #play-screen .play-wrap {
 body.in-game #play-root {
   flex: 1;
   min-height: 0;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
 }
@@ -3173,7 +3174,7 @@ body.in-game #play-root {
   width: 100%;
   min-height: 0;
   flex: 1;
-  overflow: hidden;
+  overflow: visible;
   position: relative;
   padding: 0 !important;
   border: none !important;
@@ -3181,6 +3182,9 @@ body.in-game #play-root {
   background: transparent !important;
   box-shadow: none !important;
 }
+/* Zoomed / short screens: nothing squashes onto its neighbour. The game scrolls instead. */
+.plan-face > * { flex-shrink: 0; }
+#play-screen.mode-puzzle .plan-face .pz-board-slot { flex-shrink: 1; }
 
 .plan-title {
   margin: 2px 0 2px;
@@ -3275,13 +3279,14 @@ body.in-game #play-root {
 }
 #play-screen.mode-puzzle .plan-face .pz-board-slot {
   width: 100%;
-  flex: 1;
-  min-height: 240px;
+  flex: 1 1 0;
+  min-height: 150px;
+  container-type: size;
   display: grid;
   place-items: center;
 }
 #play-screen.mode-puzzle .plan-face .pz-board {
-  width: min(100%, 360px);
+  width: min(100cqw, 360px, 100cqh);
   height: auto;
   aspect-ratio: 1;
   max-width: none;
@@ -3384,7 +3389,7 @@ body.in-game #play-root {
 }
 .sb-burst {
   position: relative;
-  width: min(78vw, 280px);
+  width: min(78vw, 280px, 34vh);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -3870,6 +3875,7 @@ body.in-game #play-root {
   .exact-cups-head h3 { font-size: 11px !important; }
   .exact-cup { padding: 3px 2px !important; gap: 1px !important; }
   .exact-cup-ico { width: 18px !important; height: 16px !important; }
+  .exact-cup-ico svg { width: 100%; height: 100%; }
   .exact-cup-label { font-size: 7px !important; line-height: 1.1 !important; }
   .hub-exact .hub-exact-wrap { gap: 4px !important; padding-top: 0 !important; }
 }
@@ -4183,13 +4189,20 @@ body.in-game .topbar {
   gap: 5px !important;
   justify-content: center;
   align-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
 }
+/* 5 blanks need 3 columns or the third row spills out of the card. */
+.exact-poster .poster-art-blanks { grid-template-columns: repeat(3, 24px); }
 .exact-poster .poster-cell,
 .exact-poster .poster-blank,
 .exact-poster .poster-tile {
   width: 24px !important;
   height: 24px !important;
 }
+.exact-poster .poster-tile-l { font-size: 11px; }
+.exact-poster .poster-tile-v { font-size: 6px; right: 1px; bottom: 0; }
 .exact-dock {
   left: 26px !important;
   right: 26px !important;
@@ -4217,6 +4230,12 @@ html[data-look="white"] .theme-btn {
 }
 @media (max-height: 520px) {
   .exact-poster-art { height: 48px !important; min-height: 48px !important; padding: 4px !important; }
+  .exact-poster .poster-art { grid-template-columns: repeat(2, 18px); gap: 3px !important; }
+  .exact-poster .poster-art-blanks { grid-template-columns: repeat(3, 18px); }
+  .exact-poster .poster-cell,
+  .exact-poster .poster-blank,
+  .exact-poster .poster-tile { width: 18px !important; height: 18px !important; font-size: 9px; }
+  .exact-poster .poster-tile-l { font-size: 9px; }
   .hub-exact { --hub-dock-clear: calc(84px + env(safe-area-inset-bottom)) !important; }
 }
 

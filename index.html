@@ -19,7 +19,8 @@
 
   <script src="static/js/theme-boot.js?v=32"></script>
   <link rel="stylesheet" href="static/css/seclusa-base.css?v=22">
-  <link rel="stylesheet" href="static/css/app.css?v=39">
+  <link rel="stylesheet" href="static/css/app.css?v=40">
+  <link rel="stylesheet" href="static/css/skin.css?v=9">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -32,6 +33,21 @@
     <p>Seclusa Word Puzzle runs entirely in your browser. Enable JavaScript to play.</p>
   </div>
 </noscript>
+
+<svg class="icon-sprite" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="g-ember" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb272"/><stop offset=".5" stop-color="#ee6410"/><stop offset="1" stop-color="#a83c00"/></linearGradient>
+    <linearGradient id="g-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3bd"/><stop offset=".45" stop-color="#ffb93d"/><stop offset="1" stop-color="#c2700a"/></linearGradient>
+    <linearGradient id="g-cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaec"/><stop offset="1" stop-color="#e3cf9f"/></linearGradient>
+    <linearGradient id="g-ink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a563a"/><stop offset="1" stop-color="#2b1a0d"/></linearGradient>
+  </defs>
+  <symbol id="i-home" viewBox="0 0 48 48"><path fill="currentColor" d="M24 5 4 22h6v19h10V30h8v11h10V22h6z"/><path fill="#fff" opacity=".3" d="M24 5 4 22h6l14-12 14 12h6z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 48 48"><path fill="currentColor" d="M24 11c-4.5-3-10-3.5-18-2v28c8-1.5 13.5-1 18 2 4.5-3 10-3.5 18-2V9c-8-1.5-13.5-1-18 2z"/><path fill="#fff" opacity=".3" d="M24 11c-4.5-3-10-3.5-18-2v7c8-1.5 13.5-1 18 2 4.5-3 10-3.5 18-2V9c-8-1.5-13.5-1-18 2z"/><path d="M24 13v26" stroke="#000" stroke-opacity=".28" stroke-width="2"/></symbol>
+  <symbol id="i-stats" viewBox="0 0 48 48"><rect x="6" y="24" width="10" height="18" rx="3" fill="currentColor"/><rect x="19" y="8" width="10" height="34" rx="3" fill="currentColor"/><rect x="32" y="17" width="10" height="25" rx="3" fill="currentColor"/><path fill="#fff" opacity=".3" d="M9 24h4a3 3 0 0 1 3 3v-3H6v0a3 3 0 0 1 3 0zM22 8h4a3 3 0 0 1 3 3v3H19v-3a3 3 0 0 1 3-3zM35 17h4a3 3 0 0 1 3 3v3H32v-3a3 3 0 0 1 3-3z"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 48 48"><rect x="5" y="9" width="38" height="34" rx="8" fill="url(#g-cream)"/><path fill="url(#g-ember)" d="M5 17a8 8 0 0 1 8-8h22a8 8 0 0 1 8 8v4H5z"/><rect x="13" y="4" width="5" height="11" rx="2.5" fill="#5a2a0a"/><rect x="30" y="4" width="5" height="11" rx="2.5" fill="#5a2a0a"/><g fill="#c9b389"><rect x="11" y="26" width="7" height="6" rx="2"/><rect x="21" y="26" width="7" height="6" rx="2"/><rect x="11" y="35" width="7" height="5" rx="2"/><rect x="21" y="35" width="7" height="5" rx="2"/></g><rect x="31" y="26" width="7" height="6" rx="2" fill="url(#g-ember)"/><path fill="#fff" opacity=".45" d="M9 11h30a4 4 0 0 0-4-2H13a4 4 0 0 0-4 2z"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 48 48"><path fill="none" stroke="url(#g-gold)" stroke-width="3.4" stroke-linecap="round" d="M13 11H7v4a8 8 0 0 0 8 8M35 11h6v4a8 8 0 0 1-8 8"/><path fill="url(#g-gold)" d="M12 5h24v10a12 12 0 0 1-24 0z"/><path fill="#fff" opacity=".42" d="M15 7h6v9a8 8 0 0 0 3 6 12 12 0 0 1-9-11z"/><rect x="21" y="26" width="6" height="8" fill="url(#g-gold)"/><path fill="url(#g-ink)" d="M14 36h20l2 7H12z"/><path fill="#fff" opacity=".25" d="M14 36h20l.6 2H13.4z"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 48 48"><path fill="url(#g-gold)" d="M5 36 8 14l11 9L24 8l5 15 11-9 3 22z"/><path fill="url(#g-ink)" d="M6 37h36l1 5H5z"/><path fill="#fff" opacity=".42" d="M8 14l11 9 5-15-3 17z"/><circle cx="8" cy="12" r="3" fill="url(#g-gold)"/><circle cx="24" cy="6" r="3" fill="url(#g-gold)"/><circle cx="40" cy="12" r="3" fill="url(#g-gold)"/></symbol>
+</svg>
 
 <header class="topbar hub-topbar">
   <div class="topbar-row">
@@ -54,7 +70,7 @@
 
     <button type="button" class="exact-daily" id="btn-daily" aria-label="Daily play today">
       <span class="exact-daily-cal" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ff6b00" stroke-width="2.4"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        <svg viewBox="0 0 48 48" width="30" height="30"><use href="#i-cal"/></svg>
       </span>
       <span class="exact-daily-copy">DAILY PLAY TODAY</span>
     </button>
@@ -72,7 +88,7 @@
 
     <section class="exact-cups" aria-labelledby="hub-trophies-title">
       <div class="exact-cups-head">
-        <span class="exact-cups-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="#ff6b00" d="M7 3h10v2a5 5 0 0 1-4 4.9V12h3v2H8v-2h3V9.9A5 5 0 0 1 7 5V3zm-2 1H3v3a4 4 0 0 0 3.2 3.9A7 7 0 0 1 5 6V4zm14 0v2a7 7 0 0 1-1.2 3.9A4 4 0 0 0 21 7V4h-2zM9 16h6v2H9z"/></svg></span>
+        <span class="exact-cups-ico" aria-hidden="true"><svg viewBox="0 0 48 48" width="22" height="22"><use href="#i-trophy"/></svg></span>
         <h3 id="hub-trophies-title">TROPHIES</h3>
         <button type="button" class="exact-cups-all visually-hidden" id="btn-trophies">All</button>
       </div>
@@ -84,15 +100,15 @@
 
 <nav class="exact-dock" aria-label="Hub">
     <button type="button" class="exact-dock-btn is-on" data-dock="hub" id="dock-hub">
-      <svg class="exact-dock-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3 3 11h2v9h6v-6h2v6h6v-9h2z"/></svg>
+      <svg class="exact-dock-ico" viewBox="0 0 48 48" aria-hidden="true"><use href="#i-home"/></svg>
       <span>HUB</span>
     </button>
     <button type="button" class="exact-dock-btn" data-dock="games" id="dock-games" aria-label="Games">
-      <svg class="exact-dock-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-2.5-1.4-5.2-1.6-8-1v14c2.8-.6 5.5-.4 8 1 2.5-1.4 5.2-1.6 8-1V4c-2.8.6-5.5.4-8-1z"/></svg>
+      <svg class="exact-dock-ico" viewBox="0 0 48 48" aria-hidden="true"><use href="#i-book"/></svg>
       <span>GAMES</span>
     </button>
     <button type="button" class="exact-dock-btn" data-dock="stats" id="dock-stats">
-      <svg class="exact-dock-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 20h3V10H4v10zm6 0h3V4h-3v16zm6 0h3v-7h-3v7z"/></svg>
+      <svg class="exact-dock-ico" viewBox="0 0 48 48" aria-hidden="true"><use href="#i-stats"/></svg>
       <span>STATS</span>
     </button>
   </nav>
@@ -155,9 +171,9 @@
 <script src="static/js/words.js?v=22"></script>
 <script src="static/js/dict.js?v=22"></script>
 <script src="static/js/puzzle-logic.js?v=22"></script>
-<script src="static/js/puzzle.js?v=22"></script>
+<script src="static/js/puzzle.js?v=23"></script>
 <script src="static/js/store.js?v=32"></script>
 <script src="static/js/fx.js?v=22"></script>
-<script src="static/js/app.js?v=32"></script>
+<script src="static/js/app.js?v=34"></script>
 </body>
 </html>
