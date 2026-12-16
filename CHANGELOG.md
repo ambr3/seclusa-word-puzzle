@@ -2,6 +2,18 @@
 
 All notable changes to **Seclusa Word Puzzle**.
 
+## 0.6.0 — 2026-12-16
+
+### Added
+- Crossword: a fourth game with about 1,400 original, neutral general-knowledge clues in 28 topics, stored on the device. Easy, Medium and Hard grids, built fresh each round.
+- Help: HINT (shows a letter), CHECK (marks wrong letters), SHOW WORD and SHOW ALL (press three times). Topic and length shown with each clue.
+- Trophies: Crossword, and No help.
+- Landscape crossword layout; on a phone held upright the crossword turns sideways.
+
+### Changed
+- Nothing scrolls any more: the hub and every game fit one screen, with wide layouts in landscape and a shrink-to-fit safety net (`fit.js`).
+- Hub shows four games in a 2x2 grid (or a two-column layout in landscape).
+
 ## 0.5.0 — 2026-12-16
 
 ### Changed

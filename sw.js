@@ -24,7 +24,7 @@
  *     they hard-reload: new hashes, old bytes.
  */
 
-const VERSION = "0.5.0";
+const VERSION = "0.6.0";
 const CACHE_PREFIX = "seclusa-word-puzzle-";
 const CACHE = `${CACHE_PREFIX}v${VERSION}`;
 
@@ -43,11 +43,18 @@ const PRECACHE = [
   "./static/js/dict.js",
   "./static/js/puzzle-logic.js",
   "./static/js/puzzle.js",
+  "./static/js/clues-nature.js",
+  "./static/js/clues-world.js",
+  "./static/js/clues-life.js",
+  "./static/js/crossword-logic.js",
+  "./static/js/crossword.js",
   "./static/js/fx.js",
+  "./static/js/fit.js",
   "./static/js/app.js",
   "./static/img/poster-puzzle.svg",
   "./static/img/poster-scrabble.svg",
   "./static/img/poster-blanks.svg",
+  "./static/img/poster-crossword.svg",
   "./icons/icon.svg",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -150,7 +157,13 @@ const REQUIRED = [
   "./static/js/dict.js",
   "./static/js/puzzle-logic.js",
   "./static/js/puzzle.js",
+  "./static/js/clues-nature.js",
+  "./static/js/clues-world.js",
+  "./static/js/clues-life.js",
+  "./static/js/crossword-logic.js",
+  "./static/js/crossword.js",
   "./static/js/fx.js",
+  "./static/js/fit.js",
   "./static/js/app.js"
 ];
 

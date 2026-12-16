@@ -31,6 +31,13 @@
       mark: "B",
       tag: "Letters",
       blurb: "Fill the blanks before you run out of misses."
+    },
+    {
+      id: "crossword",
+      name: "Crossword",
+      mark: "C",
+      tag: "Clues",
+      blurb: "Solve the clues and fill the grid. Hints and answers are one press away."
     }
   ];
 
@@ -53,6 +60,16 @@
       "Reveal the whole word before you use up all your misses.",
       "Easy gives you more misses. Hard gives you a longer word and fewer misses.",
       "On a phone or tablet, tap the on-screen keys. On a computer, type on your keyboard."
+    ],
+    crossword: [
+      "Tap a square. The clue for that word shows above the grid.",
+      "Type the answer. On a phone, use the on-screen keys. Tap the same square again to switch between across and down.",
+      "The numbers in the list match the small numbers in the grid.",
+      "HINT shows the letter in the square you picked.",
+      "CHECK marks the letters that are wrong.",
+      "SHOW WORD: press it three times to fill in the whole word.",
+      "SHOW ALL: press it three times to see every answer. The round ends and does not count as a win.",
+      "Fill every square correctly to win."
     ]
   };
 
@@ -85,7 +102,9 @@
     { id: "combo_5", name: "Combo 5", blurb: "Puzzle streak of 5", mark: "5" },
     { id: "bingo", name: "Bingo", blurb: "7-letter Scrabble word", mark: "B" },
     { id: "daily", name: "Daily done", blurb: "Finish today’s Daily", mark: "D" },
-    { id: "perfect", name: "Perfect blanks", blurb: "Blanks with no misses", mark: "P" }
+    { id: "perfect", name: "Perfect blanks", blurb: "Blanks with no misses", mark: "P" },
+    { id: "crossword", name: "Crossword", blurb: "Finish a crossword", mark: "C" },
+    { id: "clean_cross", name: "No help", blurb: "Crossword with no hints or answers", mark: "N" }
   ];
 
   /* Hub cups row — matches plan/hub.jpg trophy strip */
@@ -468,6 +487,25 @@
     root.className = cls;
   }
 
+  /**
+   * Crossword is a landscape game. On a touch phone held upright the whole
+   * screen is turned a quarter turn (html.cw-rot); cw-land picks the wide layout.
+   */
+  function syncLayout() {
+    var root = document.documentElement;
+    var inCw = !!(state.mode && state.mode.id === "crossword" && state.phase !== "hub");
+    var w = window.innerWidth, h = window.innerHeight;
+    var coarse = false;
+    try { coarse = window.matchMedia("(pointer: coarse)").matches; } catch (err) { /* ignore */ }
+    var rot = inCw && coarse && h > w;
+    var ew = rot ? h : w;
+    var eh = rot ? w : h;
+    root.classList.toggle("cw-rot", rot);
+    root.classList.toggle("cw-land", inCw && ew / eh >= 1.15);
+    window.dispatchEvent(new Event("cw-layout"));
+    if (window.Fit) window.Fit.run();
+  }
+
   function showHub() {
     cleanupSession();
     state.mode = null;
@@ -483,7 +521,8 @@
     $("btn-back").classList.add("hidden");
     $("brand").textContent = "Seclusa Word Puzzle";
     $("play-actions").innerHTML = "";
-    
+    syncLayout();
+
     renderHub();
   }
 
@@ -503,6 +542,7 @@
     $("play-title").textContent = mode.name;
     applyModeTheme(mode.id);
     setStatus("play-status", "");
+    syncLayout();
     renderModeShell();
   }
 
@@ -621,7 +661,8 @@
   var HUB_GAMES = [
     { id: "puzzle", name: "PUZZLE", line: "Drag a word" },
     { id: "scrabble", name: "SCRABBLE", line: "7 tiles" },
-    { id: "blanks", name: "BLANKS", line: "Fill blanks" }
+    { id: "blanks", name: "BLANKS", line: "Fill blanks" },
+    { id: "crossword", name: "CROSSWORD", line: "Solve clues" }
   ];
 
   var DIFF_LINES = {
@@ -639,6 +680,11 @@
       easy: "4–5 letters · 8 misses",
       medium: "5–6 letters · 6 misses",
       hard: "7–8 letters · 4 misses"
+    },
+    crossword: {
+      easy: "Small grid · 7 clues",
+      medium: "Medium grid · 11 clues",
+      hard: "Big grid · 15 clues"
     }
   };
 
@@ -646,6 +692,7 @@
     hubPickDiff = DIFFS.indexOf(diff) === -1 ? "medium" : diff;
     setModeDifficulty("scrabble", hubPickDiff);
     setModeDifficulty("blanks", hubPickDiff);
+    setModeDifficulty("crossword", hubPickDiff);
     var pdata = ensureMeta(loadData());
     if (!pdata.puzzle || typeof pdata.puzzle !== "object") pdata.puzzle = {};
     pdata.puzzle.difficulty = PUZZLE_DIFF_LEVEL[hubPickDiff] || 40;
@@ -805,6 +852,7 @@
     var puzzle = null;
     if (state.mode.id === "scrabble") puzzle = window.Dict.makeScrabble(random, opts);
     else if (state.mode.id === "blanks") puzzle = window.Dict.makeBlanks(random, opts);
+    else if (state.mode.id === "crossword" && window.Crossword) puzzle = window.Crossword.make(random, opts);
 
     var root = $("play-root");
     root.innerHTML = "";
@@ -827,6 +875,7 @@
     var id = state.mode.id;
     if (id === "scrabble") renderScrabble(root);
     else if (id === "blanks") renderBlanks(root);
+    else if (id === "crossword") renderCrossword(root);
   }
 
   function markWon() {
@@ -1417,6 +1466,40 @@
     refresh();
   }
 
+  function renderCrossword(root) {
+    if (!window.CrosswordMode) {
+      setStatus("play-status", "Crossword failed to load.", "bad");
+      return;
+    }
+    var handle = window.CrosswordMode.mount({
+      root: root,
+      puzzle: state.session.puzzle,
+      osk: wantsOnScreenKeyboard(),
+      toast: toast,
+      setStatus: function (msg, kind) { setStatus("play-status", msg, kind); },
+      onRoundEnd: function (info) {
+        state.phase = "result";
+        setPlayRootPhase("result");
+        if (info.won) {
+          markWon();
+          unlockAchievement("crossword");
+          if (!info.hints && !info.shownWords) unlockAchievement("clean_cross");
+        }
+        var help = info.hints + info.shownWords;
+        showRoundEnd(info.endHost, {
+          won: info.won,
+          title: info.won ? "Crossword complete" : "Answers shown",
+          scoreText: info.words + " words",
+          meta: info.won
+            ? (help ? "Help used " + help + " time" + (help === 1 ? "" : "s") : "No help used")
+            : "Try a fresh grid"
+        });
+        paintTrophyList();
+      }
+    });
+    state.session._cleanup = handle.cleanup;
+  }
+
   /* ---------------------------------------------------------------- boot */
 
   function boot() {
@@ -1427,6 +1510,12 @@
     }
 
     $("btn-back").addEventListener("click", goBack);
+    window.addEventListener("resize", syncLayout);
+    window.addEventListener("orientationchange", syncLayout);
+    if (window.Fit) {
+      window.Fit.watch(document.querySelector(".hub-exact-wrap"));
+      window.Fit.watch($("play-root"));
+    }
 
     var dailyBtn = $("btn-daily");
     if (dailyBtn) {
