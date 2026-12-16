@@ -1502,6 +1502,21 @@
 
   /* ---------------------------------------------------------------- boot */
 
+  /** Start-up screen: stays at least ~1.8s from page start so the animation can play. */
+  function hideBoot() {
+    var el = $("boot");
+    if (!el) return;
+    var reduce = false;
+    try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (err) { /* ignore */ }
+    function remove() { if (el.parentNode) el.parentNode.removeChild(el); }
+    if (reduce) { remove(); return; }
+    var wait = Math.max(0, 1800 - (window.performance && performance.now ? performance.now() : 0));
+    window.setTimeout(function () {
+      el.classList.add("leaving");
+      window.setTimeout(remove, 520);
+    }, wait);
+  }
+
   function boot() {
     wireSettings();
 
@@ -1612,6 +1627,7 @@
     }
 
     showHub();
+    hideBoot();
   }
 
   if (document.readyState === "loading") {

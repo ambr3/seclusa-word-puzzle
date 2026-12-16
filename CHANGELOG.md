@@ -2,6 +2,14 @@
 
 All notable changes to **Seclusa Word Puzzle**.
 
+## 0.6.1 — 2026-12-16
+
+### Added
+- Animated start-up screen (logo pop, name, tagline, pulsing ring, spinner). Skipped with reduced motion.
+
+### Fixed
+- No white flash on launch: the splash and theme colours are now ember orange.
+
 ## 0.6.0 — 2026-12-16
 
 ### Added
