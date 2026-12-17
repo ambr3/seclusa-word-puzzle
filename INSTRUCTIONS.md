@@ -104,4 +104,4 @@ cd test/stress && npm test   # Playwright UI stress
 
 GPL-3.0 — see [LICENSE](LICENSE).
 
-Made with ❤️ 🇬🇧 · v0.6.1
+Made with ❤️ 🇬🇧 · v0.6.2

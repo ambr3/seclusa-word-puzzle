@@ -7,7 +7,6 @@
     var root = document.documentElement;
     root.setAttribute("data-theme", "light");
     root.setAttribute("data-bg", "white");
-    root.style.colorScheme = "light";
     var look = "orange";
     try {
       var raw = window.localStorage.getItem("wordplay.settings");

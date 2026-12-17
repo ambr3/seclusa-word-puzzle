@@ -1403,9 +1403,9 @@ html:not([data-look]) { background-color: #d4560b; }
   justify-content: center;
   gap: 6px;
   background:
-    radial-gradient(90% 60% at 50% 38%, #f4731f 0%, rgba(244, 115, 31, 0) 70%),
-    linear-gradient(180deg, #e0600f 0%, #c24c08 100%);
-  color: #fff3df;
+    radial-gradient(70% 45% at 50% 40%, rgba(244, 115, 31, 0.22) 0%, rgba(244, 115, 31, 0) 70%),
+    #0a0a0a;
+  color: #ffffff;
   /* Safety net: never trap the app behind this screen. */
   animation: boot-away 0.5s ease 3s forwards;
 }
@@ -1413,40 +1413,37 @@ html:not([data-look]) { background-color: #d4560b; }
 .boot-stage { position: relative; width: 132px; height: 132px; display: grid; place-items: center; margin-bottom: 14px; }
 .boot-glow {
   position: absolute; inset: -46px; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 190, 110, 0.75), rgba(255, 190, 110, 0));
+  background: radial-gradient(closest-side, rgba(255, 107, 0, 0.45), rgba(255, 107, 0, 0));
   opacity: 0; animation: boot-fade 0.7s ease-out 0s forwards;
 }
 .boot-logo {
-  position: relative; width: 96px; height: 96px; border-radius: 24px;
-  background: #fff;
-  box-shadow: 0 6px 0 #8e3300, 0 18px 28px rgba(60, 20, 0, 0.45);
+  position: relative; width: 96px; height: 96px;
   opacity: 0; transform: scale(0.5);
   animation: boot-pop 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) 0s forwards;
 }
 .boot-ring {
   position: absolute; inset: 6px; border-radius: 50%;
-  border: 2px solid rgba(255, 226, 190, 0.85);
+  border: 2px solid rgba(255, 107, 0, 0.85);
   opacity: 0;
   animation: boot-pulse 1.5s ease-out 0.6s infinite;
 }
 .boot-orbit { position: absolute; inset: 0; opacity: 0; animation: boot-fade 0.3s ease 0.6s forwards, boot-spin 1.8s linear 0.6s infinite; }
 .boot-dot {
   position: absolute; top: -3px; left: calc(50% - 5px); width: 10px; height: 10px; border-radius: 50%;
-  background: #fff3bd; box-shadow: 0 0 10px #ffc27a;
+  background: #ff6b00; box-shadow: 0 0 10px #ff6b00;
 }
 .boot-name, .boot-tag { margin: 0; opacity: 0; transform: translateY(14px); text-align: center; }
 .boot-name {
   font-size: clamp(22px, 6vw, 30px); font-weight: 900; letter-spacing: 0.03em;
-  text-shadow: 0 3px 0 rgba(124, 44, 0, 0.55);
   animation: boot-rise 0.5s ease-out 0.3s forwards;
 }
 .boot-tag {
-  font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #ffd9b0;
+  font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #ff8a3d;
   animation: boot-rise 0.5s ease-out 0.7s forwards;
 }
 .boot-spin {
   margin-top: 22px; width: 22px; height: 22px; border-radius: 50%;
-  border: 3px solid rgba(255, 243, 223, 0.3); border-top-color: #fff3df;
+  border: 3px solid rgba(255, 255, 255, 0.2); border-top-color: #ff6b00;
   opacity: 0; animation: boot-fade 0.4s ease 1s forwards, boot-spin 0.9s linear 1s infinite;
 }
 @keyframes boot-pop { 0% { opacity: 0; transform: scale(0.5); } 70% { opacity: 1; transform: scale(1.12); } 100% { opacity: 1; transform: scale(1); } }

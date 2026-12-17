@@ -24,7 +24,7 @@
  *     they hard-reload: new hashes, old bytes.
  */
 
-const VERSION = "0.6.1";
+const VERSION = "0.6.2";
 const CACHE_PREFIX = "seclusa-word-puzzle-";
 const CACHE = `${CACHE_PREFIX}v${VERSION}`;
 
@@ -56,6 +56,7 @@ const PRECACHE = [
   "./static/img/poster-blanks.svg",
   "./static/img/poster-crossword.svg",
   "./icons/icon.svg",
+  "./icons/boot-logo.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-192.png",

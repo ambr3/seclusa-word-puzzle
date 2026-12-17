@@ -2,6 +2,13 @@
 
 All notable changes to **Seclusa Word Puzzle**.
 
+## 0.6.2 — 2026-12-17
+
+### Changed
+- Start-up screen is dark (black, white logo, orange accents) instead of orange; no white box around the logo.
+- Splash and theme colours are dark (`#0a0a0a`).
+- Install icons stay black logo on white; the start-up screen uses its own white logo (`icons/boot-logo.png`).
+
 ## 0.6.1 — 2026-12-16
 
 ### Added
